@@ -9,16 +9,33 @@ title: Working with DDA
 
 ### Navigation
 
+#### Get connected
+
 - [Getting Connected](getting-connected.md)
 - [Understanding the Read Replica](read-replica.md)
+- [Troubleshooting](troubleshooting.md)
+{: .nav-list}
+
+#### Write queries
+
+- [PostgreSQL & SQL Guide](postgres-sql-guide.md)
+- [Working with activity_accumulator](activity-accumulator.md)
+- [Writing SQL for the Reporting Framework](reporting-framework-sql.md)
+- [Using This Site with AI Tools](ai-tools.md)
+{: .nav-list}
+
+#### Look things up
+
 - [Key Tables Guide](key-tables.md)
 - [Schema Changes](schema-changes.md)
-- [Working with activity_accumulator](activity-accumulator.md)
 - [Anonymous Grading](anonymous-grading.md)
-- [PostgreSQL & SQL Guide](postgres-sql-guide.md)
-- [Troubleshooting](troubleshooting.md)
+- [SQL Library](https://github.com/jkelley-blackboard/DDA/tree/main/sql_library)
+{: .nav-list}
+
+#### Get help
+
 - [Community & Resources](community.md)
-- [Using This Site with AI Tools](ai-tools.md)
+{: .nav-list}
 
 This site provides documentation and resources for working with Blackboard's **Direct Data Access (DDA)** service.
 

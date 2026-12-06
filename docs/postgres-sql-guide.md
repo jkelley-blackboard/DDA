@@ -344,7 +344,7 @@ COUNT(1)         -- counts all rows including nulls
 COUNT(user_pk1)  -- counts only non-null values
 ```
 
-Use `COUNT(1)` for row counts rather than `COUNT(*)`. They are functionally identical in PostgreSQL, but some tools — including the Blackboard Reporting Framework — do not handle `COUNT(*)` well due to how they parse SQL before sending it to the database. `COUNT(1)` is the safer default. Use `COUNT(column)` when you specifically want to exclude nulls from the count.
+Use `COUNT(1)` for row counts rather than `COUNT(*)`. They are functionally identical in PostgreSQL, but some tools — including the Blackboard Reporting Framework — do not handle `COUNT(*)` well due to how they parse SQL before sending it to the database. `COUNT(1)` is the safer default. Use `COUNT(column)` when you specifically want to exclude nulls from the count. For other SQL the Reporting Framework rejects, see [Writing SQL for the Reporting Framework](reporting-framework-sql.md).
 
 ---
 

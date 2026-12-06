@@ -134,6 +134,13 @@ h3 {
   margin-top: 1.8em;
 }
 
+/* Used as group labels in the home page navigation. */
+h4 {
+  font-size: 1em;
+  margin-top: 1.2em;
+  margin-bottom: 0;
+}
+
 /* ── Links ───────────────────────────────────────────────────── */
 a {
   color: var(--bb-green);
@@ -146,8 +153,11 @@ a:hover {
 }
 
 /* ── Navigation list (top of pages) ─────────────────────────── */
+/* The first list on a page, or any list tagged {: .nav-list} in Markdown
+   (the home page's grouped navigation), renders as a row of buttons. */
 .post-content ul:first-of-type,
-.page-content ul:first-of-type {
+.page-content ul:first-of-type,
+ul.nav-list {
   list-style: none;
   padding: 0;
   display: flex;
@@ -156,8 +166,18 @@ a:hover {
   margin-bottom: 2.2em;
 }
 
+/* Grouped navigation: tighter spacing between groups, and between a group's
+   heading and its buttons. Scoped like the rule above so it wins over it for
+   the first group too. */
+.post-content ul.nav-list,
+.page-content ul.nav-list {
+  margin-top: 0.4em;
+  margin-bottom: 1.2em;
+}
+
 .post-content ul:first-of-type li a,
-.page-content ul:first-of-type li a {
+.page-content ul:first-of-type li a,
+ul.nav-list li a {
   display: inline-block;
   padding: 6px 14px;
   background: var(--bb-light);
@@ -171,7 +191,8 @@ a:hover {
 }
 
 .post-content ul:first-of-type li a:hover,
-.page-content ul:first-of-type li a:hover {
+.page-content ul:first-of-type li a:hover,
+ul.nav-list li a:hover {
   background: var(--bb-green);
   color: var(--bb-light);
 }

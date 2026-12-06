@@ -24,6 +24,7 @@ The schema JSON below is the most useful single file: every table, column, type,
 
 - [SQL library index](https://github.com/jkelley-blackboard/DDA/blob/main/sql_library/README.md): tested reporting scripts, each with a one-line description; raw SQL at https://raw.githubusercontent.com/jkelley-blackboard/DDA/main/sql_library/<file>.sql
 - [PostgreSQL and SQL guide](https://jkelley-blackboard.github.io/DDA/postgres-sql-guide.html): PostgreSQL differences from SQL Server, MySQL and Oracle, and tips for DDA
+- [Writing SQL for the Reporting Framework](https://jkelley-blackboard.github.io/DDA/reporting-framework-sql.html): SQL the Blackboard Reporting Framework rejects even though it runs in DDA, and what to write instead
 - [Working with activity_accumulator](https://jkelley-blackboard.github.io/DDA/activity-accumulator.html): the largest table, its event types, and how to query it efficiently
 - [Cross-database joins with dblink](https://jkelley-blackboard.github.io/DDA/dblink.html): joining the primary database to _stats and the others
 - [Content system queries](https://jkelley-blackboard.github.io/DDA/content_system_queries.html): Content Collection files and where they are linked from
