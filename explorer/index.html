@@ -143,7 +143,11 @@ footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-to
 <section id="about" class="view" aria-label="About and setup">
   <div>
     <h2>About DDA, this page and the repo</h2>
-    <div class="toc scroll"><a href="#about" data-jump="a-dda">What DDA is</a><a href="#about" data-jump="a-page">Using this page</a><a href="#about" data-jump="a-claude">DDA tools in Claude</a><a href="#about" data-jump="a-help">Questions and help</a><a href="#about" data-jump="a-repo">The repo</a><a href="#about" data-jump="a-links">Links</a></div>
+    <div class="toc scroll"><a href="#about" data-jump="a-help">Questions and help</a><a href="#about" data-jump="a-dda">What DDA is</a><a href="#about" data-jump="a-page">Using this page</a><a href="#about" data-jump="a-claude">DDA tools in Claude</a><a href="#about" data-jump="a-repo">The repo</a><a href="#about" data-jump="a-links">Links</a></div>
+
+    <h3 id="a-help">Questions and help</h3>
+    <p>Questions, ideas, or a query that isn't working? <span class="contact"></span></p>
+    <p>To report a mistake in the schema reference or contribute a script, <a href="https://github.com/jkelley-blackboard/DDA/issues">open an issue on GitHub</a>.</p>
 
     <h3 id="a-dda">What DDA is</h3>
     <p>Blackboard® Direct Data Access (DDA) gives your institution <b>read-only PostgreSQL access to a near real-time replica</b> of your Blackboard LMS database, never the production database itself. You query it with SQL, from tools such as pgAdmin, DBeaver or Python, for reporting and integrations.</p>
@@ -187,10 +191,6 @@ footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-to
     <p><b>Claude Code:</b></p>
     <div data-code="cc"></div>
     <p>If the tools don't appear, check for curly quotes in the config, or use the full path to <code>uvx</code> (run <code>which uvx</code> or <code>where uvx</code>). After a schema release, add <code>--refresh</code> once to pick up the new version. Full details: <a href="https://jkelley-blackboard.github.io/DDA/ai-tools.html">Using This Site with AI Tools</a>.</p>
-
-    <h3 id="a-help">Questions and help</h3>
-    <p>Questions, ideas, or a query that isn't working? <span class="contact"></span></p>
-    <p>To report a mistake in the schema reference or contribute a script, <a href="https://github.com/jkelley-blackboard/DDA/issues">open an issue on GitHub</a>.</p>
 
     <h3 id="a-repo">The repo</h3>
     <p><a href="https://github.com/jkelley-blackboard/DDA">github.com/jkelley-blackboard/DDA</a> is the source for the community site, this page's data, and the MCP server. It's a community-maintained project, not official Blackboard documentation or a supported product.</p>
