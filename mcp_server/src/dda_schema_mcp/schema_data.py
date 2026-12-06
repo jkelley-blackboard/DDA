@@ -2,7 +2,15 @@ import json
 import os
 from pathlib import Path
 
+# Where the data comes from, in order:
+#   1. DDA_SCHEMA_JSON_PATH / DDA_SQL_LIBRARY_PATH, if set.
+#   2. The repo this package sits in (a clone, or pip install -e), so edits to
+#      docs/ and sql_library/ show up without reinstalling.
+#   3. The copy bundled into the package at build time by hatch_build.py, for an
+#      install from GitHub with no clone (uvx --from git+https://...).
 REPO_ROOT = Path(__file__).resolve().parents[3]
+BUNDLED = Path(__file__).resolve().parent / "_bundled"
+
 
 # The repo holds one docs/schema-<version>/ folder at a time, and
 # tools/update_schema.py swaps it out on each release. Pick the newest
@@ -12,9 +20,11 @@ def _default_schema_path() -> Path:
         (REPO_ROOT / "docs").glob("schema-*/schema/schema.json"),
         key=lambda p: tuple(int(x) for x in p.parent.parent.name.replace("schema-", "").split(".")),
     )
-    if not candidates:
-        raise FileNotFoundError("No docs/schema-*/schema/schema.json found; set DDA_SCHEMA_JSON_PATH.")
-    return candidates[-1]
+    if candidates:
+        return candidates[-1]
+    if (BUNDLED / "schema.json").is_file():
+        return BUNDLED / "schema.json"
+    raise FileNotFoundError("No docs/schema-*/schema/schema.json or bundled schema.json found; set DDA_SCHEMA_JSON_PATH.")
 
 
 SCHEMA_PATH = Path(os.environ.get("DDA_SCHEMA_JSON_PATH") or _default_schema_path())

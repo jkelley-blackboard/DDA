@@ -9,11 +9,18 @@ description = "MCP server exposing read-only lookup tools over the Blackboard DD
 requires-python = ">=3.10"
 dependencies = ["mcp[cli]>=1.29,<2"]
 
+[project.scripts]
+dda-schema-mcp = "dda_schema_mcp.server:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dda_schema_mcp"]
+
+# hatch_build.py copies schema.json and sql_library/ into the package, so an
+# install from GitHub works without a clone of the repo.
+[tool.hatch.build.hooks.custom]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

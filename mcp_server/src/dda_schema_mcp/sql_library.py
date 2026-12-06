@@ -8,9 +8,14 @@ import os
 import re
 from pathlib import Path
 
-from .schema_data import REPO_ROOT, _by_name
+from .schema_data import BUNDLED, REPO_ROOT, _by_name
 
-LIBRARY_PATH = Path(os.environ.get("DDA_SQL_LIBRARY_PATH") or REPO_ROOT / "sql_library")
+# Same lookup order as schema.json: environment variable, then the repo, then
+# the copy bundled at build time (see schema_data.py).
+LIBRARY_PATH = Path(
+    os.environ.get("DDA_SQL_LIBRARY_PATH")
+    or next((p for p in (REPO_ROOT / "sql_library", BUNDLED / "sql_library") if p.is_dir()), REPO_ROOT / "sql_library")
+)
 
 # Table names after FROM or JOIN, with an optional schema prefix
 # (public.users). Matched against the known schema so CTE names, aliases and

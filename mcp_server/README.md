@@ -6,14 +6,44 @@ It serves the `schema.json` in the repo's current `docs/schema-<version>/schema/
 
 **Scope:** schema lookup only. This server does not connect to a live DDA database and needs no credentials — it's safe to run against just the data already committed to this repo. Live-database scripts (`tools/dda_query.ps1`, `tools/dda_schema_introspect.ps1/.sql`) are separate, stay local/`.gitignore`d, and are not part of this server.
 
-## Setup
+## Install without cloning the repo
+
+Most MCP clients can start the server straight from GitHub with [`uv`](https://docs.astral.sh/uv/)'s `uvx`, which downloads, builds and runs it in one step:
+
+```
+uvx --from "git+https://github.com/jkelley-blackboard/DDA#subdirectory=mcp_server" dda-schema-mcp
+```
+
+The build bundles the schema and the SQL library from the repo into the package (see [`hatch_build.py`](hatch_build.py)), so the server needs no clone and no network once installed. `uvx` caches the build: add `--refresh` to pick up a newer schema release.
+
+Configuration for common clients:
+
+- **Claude Code:** `claude mcp add dda-schema -- uvx --from "git+https://github.com/jkelley-blackboard/DDA#subdirectory=mcp_server" dda-schema-mcp`
+- **Claude Desktop, Cursor, VS Code and most others:** add this to the client's MCP configuration (`claude_desktop_config.json`, `.cursor/mcp.json`, or `.vscode/mcp.json`, where the top-level key is `servers` instead of `mcpServers`):
+
+```json
+{
+  "mcpServers": {
+    "dda-schema": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/jkelley-blackboard/DDA#subdirectory=mcp_server", "dda-schema-mcp"]
+    }
+  }
+}
+```
+
+Without `uv`, `pipx run --spec "git+https://github.com/jkelley-blackboard/DDA#subdirectory=mcp_server" dda-schema-mcp` does the same.
+
+AI tools that don't support MCP can read the site's [`llms.txt`](https://jkelley-blackboard.github.io/DDA/llms.txt) instead, which links the same schema JSON and SQL library.
+
+## Setup for development
 
 ```
 cd mcp_server
 pip install -e .
 ```
 
-(`uv` works too if you have it — `uv sync` — but isn't required.)
+An editable install reads `docs/` and `sql_library/` from the repo directly, so changes show up without reinstalling. (`uv` works too if you have it, `uv sync`, but isn't required.)
 
 ## Tools
 
@@ -31,7 +61,7 @@ Every tool is marked read-only (`readOnlyHint`), idempotent and closed-world (`o
 
 **Server instructions:** when a client connects, the server sends a short briefing (`INSTRUCTIONS` in `server.py`) with the rules that apply to every DDA query: SELECT only, UTC timestamps, the five databases and `dblink`, date-filtering `activity_accumulator`, and `LEFT JOIN` for optional tables. Keep it in step with the DDA Environment Notes in the repo's `CLAUDE.md`.
 
-The SQL library is read from `sql_library/` at startup; set `DDA_SQL_LIBRARY_PATH` to use another folder.
+The SQL library is read from `sql_library/` at startup; set `DDA_SQL_LIBRARY_PATH` to use another folder. For both files the server looks first at the environment variable, then at the repo it sits in, then at the copy bundled into the package at build time.
 
 **Ambiguous table names:** 24 table names (including `course_main`, `users`, and `course_users`) exist in more than one schema-folder group — e.g. `course_main` lives under both `as_core` and `stats`. `get_table`/`get_relationships` return `{"ambiguous": true, "candidates": [...]}` instead of guessing when `schema` isn't given for one of these; call again with `schema` set.
 

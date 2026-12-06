@@ -112,14 +112,15 @@ def download_and_unpack(version: str, dest: Path) -> None:
 
 
 def update_references(old: str, new: str) -> list:
-    """Repoint links and labels in tracked Markdown files at the new version."""
+    """Repoint links and labels in tracked Markdown files, and in docs/llms.txt (the
+    site index for AI tools, which links the versioned schema.json), at the new version."""
     old_short, new_short = old.rsplit(".", 1)[0], new.rsplit(".", 1)[0]
     patterns = [
         (re.compile(rf"schema-{re.escape(old)}\b"), f"schema-{new}"),
         (re.compile(rf"\bv{re.escape(old_short)}(?!\.?\d)"), f"v{new_short}"),
     ]
     tracked = subprocess.run(
-        ["git", "ls-files", "*.md"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+        ["git", "ls-files", "*.md", "docs/llms.txt"], cwd=REPO_ROOT, capture_output=True, text=True, check=True
     ).stdout.split()
     changed = []
     for rel in tracked:

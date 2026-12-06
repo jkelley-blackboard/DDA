@@ -123,5 +123,10 @@ def get_sql_example(path: str) -> dict[str, Any]:
     return sql_library.get_sql_example(path)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Entry point for the dda-schema-mcp command (see pyproject.toml)."""
     mcp.run()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,44 @@
+# Blackboard DDA Resource Guide
+
+> Community documentation, schema reference and tested SQL for Blackboard Direct Data Access (DDA): read-only PostgreSQL access to a replica of a Blackboard LMS (Learn) database. Use it to find tables and columns, understand joins, and start from working queries.
+
+Rules that apply to every DDA query:
+
+- Access is SELECT only. All tables are in the public schema, so no prefix is needed.
+- Timestamps are stored in UTC.
+- A deployment has five separate databases: primary (courses, users, enrollments, grades), _stats (activity history beyond about 180 days), _admin, _cms_doc and _cms (Content Collection). Queries can join across them only through dblink.
+- activity_accumulator is very large: always filter it by a date range.
+- Use LEFT JOIN for optional or extended-data tables; an inner join drops rows silently.
+
+The schema JSON below is the most useful single file: every table, column, type, constraint, primary key, foreign key and index, plus which database each table group lives in. Each Markdown page is also available raw at https://raw.githubusercontent.com/jkelley-blackboard/DDA/main/docs/<page>.md
+
+## Schema reference
+
+- [Schema JSON (v4001.4)](https://jkelley-blackboard.github.io/DDA/schema-4001.4.0/schema/schema.json): machine-readable schema for every table, generated from Blackboard's published schema package
+- [Schema explorer (v4001.4)](https://jkelley-blackboard.github.io/DDA/schema-4001.4.0/schema/index.html): browsable HTML version of the same package
+- [Schema changes](https://jkelley-blackboard.github.io/DDA/schema-changes.html): what changed in the schema between releases
+- [Key tables guide](https://jkelley-blackboard.github.io/DDA/key-tables.html): the most important tables for common reporting areas, with gotchas and common joins
+- [DDA databases](https://jkelley-blackboard.github.io/DDA/dda-databases.html): diagram of the five databases and what each holds
+
+## Writing queries
+
+- [SQL library index](https://github.com/jkelley-blackboard/DDA/blob/main/sql_library/README.md): tested reporting scripts, each with a one-line description; raw SQL at https://raw.githubusercontent.com/jkelley-blackboard/DDA/main/sql_library/<file>.sql
+- [PostgreSQL and SQL guide](https://jkelley-blackboard.github.io/DDA/postgres-sql-guide.html): PostgreSQL differences from SQL Server, MySQL and Oracle, and tips for DDA
+- [Working with activity_accumulator](https://jkelley-blackboard.github.io/DDA/activity-accumulator.html): the largest table, its event types, and how to query it efficiently
+- [Cross-database joins with dblink](https://jkelley-blackboard.github.io/DDA/dblink.html): joining the primary database to _stats and the others
+- [Content system queries](https://jkelley-blackboard.github.io/DDA/content_system_queries.html): Content Collection files and where they are linked from
+- [Anonymous grading](https://jkelley-blackboard.github.io/DDA/anonymous-grading.html): where anonymous grading and identity reveal show up in the data
+
+## Connecting
+
+- [Getting connected](https://jkelley-blackboard.github.io/DDA/getting-connected.html): credentials, SSL and client tools
+- [Understanding the read replica](https://jkelley-blackboard.github.io/DDA/read-replica.html): what replica lag and separate hardware mean for queries
+- [Troubleshooting](https://jkelley-blackboard.github.io/DDA/troubleshooting.html): common connection and query problems
+
+## Optional
+
+- [MCP server](https://github.com/jkelley-blackboard/DDA/tree/main/mcp_server): schema and SQL library lookups as tools for MCP clients such as Claude, Cursor and VS Code
+- [Community and resources](https://jkelley-blackboard.github.io/DDA/community.html): where to find help and share queries
+- [Overview](https://jkelley-blackboard.github.io/DDA/): the site's home page
+
+This is a supplemental community resource. Content is the property of Blackboard, Inc. and is provided without official support or endorsement. Always refer to official Blackboard documentation and your institution's agreements.
