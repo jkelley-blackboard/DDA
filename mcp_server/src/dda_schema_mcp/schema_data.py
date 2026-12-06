@@ -21,7 +21,6 @@ SCHEMA_PATH = Path(os.environ.get("DDA_SCHEMA_JSON_PATH") or _default_schema_pat
 
 _data = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 _tables = _data["tables"]
-_relationships = _data["relationships"]
 
 # 24 table names (including 3 of the 4 anchor tables) exist in more than one
 # schema-folder group - e.g. course_main lives under both "as_core" and
@@ -31,6 +30,54 @@ _relationships = _data["relationships"]
 _by_name: dict[str, list[dict]] = {}
 for _t in _tables:
     _by_name.setdefault(_t["table"].lower(), []).append(_t)
+
+
+def _database(schema: str) -> str:
+    """Which physical DDA database a schema-folder group lives in: "primary" for
+    everything a standard connection sees, otherwise the group's own name (stats
+    and admin are separate databases, reachable only through dblink)."""
+    hint = _data["database_hints"].get(schema) or ""
+    return "primary" if hint.startswith("Primary database") else schema
+
+
+def _target_schema(from_schema: str, to_table: str | None) -> tuple[str | None, list[str]]:
+    """Resolve which group an FK's referenced table is in. A foreign key only ever
+    names the table, so prefer the referencing table's own group, then any group in
+    the same database. Returns (schema, []) when that settles it, or (None,
+    candidate_schemas) when it doesn't."""
+    if not to_table:
+        return None, []
+    candidates = [t["schema"] for t in _by_name.get(to_table.lower(), [])]
+    if from_schema in candidates:
+        return from_schema, []
+    same_db = [s for s in candidates if _database(s) == _database(from_schema)]
+    pool = same_db or candidates
+    if len(pool) == 1:
+        return pool[0], []
+    return None, pool
+
+
+# schema.json's top-level "relationships" list carries table names only, so for a
+# name that exists in two groups (users in as_core and in stats) it can't say which
+# copy an edge belongs to. Build the edges from each table's own foreign keys, which
+# do know their group, and resolve the referenced group with _target_schema().
+_edges: list[dict] = []
+for _t in _tables:
+    for _fk in _t["foreign_keys"]:
+        _to_schema, _to_candidates = _target_schema(_t["schema"], _fk["referenced_table"])
+        for _col in _fk["columns"]:
+            _edge = {
+                "from_schema": _t["schema"],
+                "from_table": _t["table"],
+                "from_column": _col,
+                "to_schema": _to_schema,
+                "to_table": _fk["referenced_table"],
+            }
+            if _to_candidates:
+                _edge["to_schema_candidates"] = _to_candidates
+            if _to_schema and _database(_to_schema) != _database(_t["schema"]):
+                _edge["cross_database"] = True
+            _edges.append(_edge)
 
 
 def list_schemas() -> dict:
@@ -131,44 +178,57 @@ def search_tables(query: str, limit: int = 30) -> dict:
     for t in _tables:
         table_name = t["table"].lower()
         description = (t.get("description") or "").lower()
-        col_names = {c["name"].lower() for c in t["columns"]}
-        col_descriptions = " ".join((c.get("description") or "").lower() for c in t["columns"])
+        name_hits = [c["name"] for c in t["columns"] if q in c["name"].lower()]
+        description_hits = [c["name"] for c in t["columns"] if q in (c.get("description") or "").lower()]
 
         if q in table_name:
             matched_in = "table_name"
-        elif any(q in c for c in col_names):
+        elif name_hits:
             matched_in = "column_name"
         elif q in description:
             matched_in = "description"
-        elif q in col_descriptions:
+        elif description_hits:
             matched_in = "column_description"
         else:
             continue
 
-        results.append(
-            {
-                "schema": t["schema"],
-                "table": t["table"],
-                "matched_in": matched_in,
-                "description": t["description"],
-            }
-        )
+        result = {
+            "schema": t["schema"],
+            "table": t["table"],
+            "matched_in": matched_in,
+            "description": t["description"],
+        }
+        # Name the columns that matched, so a column search says where to look
+        # without a get_table call per result.
+        matched_columns = name_hits or description_hits
+        if matched_columns:
+            result["matched_columns"] = matched_columns
+        results.append(result)
 
     results.sort(key=lambda r: _MATCH_RANK[r["matched_in"]])
     return {"query": query, "match_count": len(results), "results": results[:limit]}
 
 
+DIRECTIONS = ("outgoing", "incoming", "both")
+
+
 def get_relationships(table: str, schema: str | None = None, direction: str = "both") -> dict:
+    if direction not in DIRECTIONS:
+        return {"error": f"direction must be one of {', '.join(DIRECTIONS)}; got '{direction}'"}
     match, ambiguous = _resolve(table, schema)
     if ambiguous:
         return ambiguous
     if match is None:
         return _not_found(table, schema)
 
-    name = match["table"]
-    result = {"schema": match["schema"], "table": name}
+    name, group = match["table"], match["schema"]
+    result = {"schema": group, "table": name}
     if direction in ("outgoing", "both"):
-        result["outgoing"] = [r for r in _relationships if r["from_table"] == name]
+        result["outgoing"] = [e for e in _edges if e["from_schema"] == group and e["from_table"] == name]
     if direction in ("incoming", "both"):
-        result["incoming"] = [r for r in _relationships if r["to_table"] == name]
+        result["incoming"] = [
+            e
+            for e in _edges
+            if (e["to_table"] or "").lower() == name.lower() and (e["to_schema"] == group or group in e.get("to_schema_candidates", []))
+        ]
     return result

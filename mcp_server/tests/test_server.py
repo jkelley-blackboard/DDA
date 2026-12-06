@@ -60,3 +60,19 @@ async def test_get_relationships_tool():
         data = _result_dict(result)
         assert data["table"] == "course_contents"
         assert any(r["to_table"] == "course_main" for r in data["outgoing"])
+
+
+@pytest.mark.anyio
+async def test_get_relationships_rejects_unknown_direction():
+    # direction is a Literal, so the tool's input schema lists the allowed values
+    # and a typo is rejected before it reaches schema_data, instead of silently
+    # returning no edges.
+    async with create_connected_server_and_client_session(mcp) as session:
+        tools = {t.name: t for t in (await session.list_tools()).tools}
+        assert tools["get_relationships"].inputSchema["properties"]["direction"]["enum"] == [
+            "outgoing",
+            "incoming",
+            "both",
+        ]
+        result = await session.call_tool("get_relationships", {"table": "course_contents", "direction": "in"})
+        assert result.isError is True

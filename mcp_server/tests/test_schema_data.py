@@ -72,3 +72,39 @@ def test_get_relationships_direction_filter(schema_data):
     result = schema_data.get_relationships("course_contents", direction="incoming")
     assert "incoming" in result
     assert "outgoing" not in result
+
+
+def test_get_relationships_invalid_direction_is_an_error(schema_data):
+    result = schema_data.get_relationships("course_contents", direction="in")
+    assert "error" in result
+
+
+def test_get_relationships_stays_within_the_requested_copy(schema_data):
+    # course_main exists in as_core (primary database) and stats (separate
+    # database). The primary database's references to course_main must not be
+    # reported for the stats copy, which can only be reached through dblink.
+    core = schema_data.get_relationships("course_main", schema="as_core")
+    stats = schema_data.get_relationships("course_main", schema="stats")
+    assert any(e["from_table"] == "course_contents" for e in core["incoming"])
+    assert not any(e["from_schema"] != "stats" for e in stats["incoming"])
+    assert not any(e["from_schema"] != "stats" for e in stats["outgoing"])
+
+
+def test_get_relationships_edges_name_both_schemas(schema_data):
+    result = schema_data.get_relationships("course_contents")
+    edge = next(e for e in result["outgoing"] if e["to_table"] == "course_main")
+    assert edge["from_schema"] == "crs_content"
+    assert edge["to_schema"] == "as_core"
+    assert "cross_database" not in edge
+
+
+def test_search_tables_lists_matched_columns(schema_data):
+    result = schema_data.search_tables("crsmain_pk1")
+    column_hits = [r for r in result["results"] if r["matched_in"] == "column_name"]
+    assert column_hits
+    # Substring match, so course_hierarchy reports container_crsmain_pk1 and
+    # contained_crsmain_pk1 rather than a bare crsmain_pk1.
+    assert all(r["matched_columns"] for r in column_hits)
+    assert all(all("crsmain_pk1" in c.lower() for c in r["matched_columns"]) for r in column_hits)
+    hierarchy = next(r for r in column_hits if r["table"] == "course_hierarchy")
+    assert "container_crsmain_pk1" in hierarchy["matched_columns"]

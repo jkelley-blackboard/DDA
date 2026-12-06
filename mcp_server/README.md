@@ -22,10 +22,12 @@ pip install -e .
 | `list_schemas()` | Vendor schema-folder groups, per-group table counts, and which physical DDA database each group's tables actually live in. Call this first. |
 | `list_tables(schema=None, common_only=False, limit=100, offset=0)` | Lightweight table summaries, optionally filtered/paginated. |
 | `get_table(table, schema=None)` | Full detail for one table: columns, types, constraints, enum values, PK/FK, indexes. |
-| `search_tables(query, limit=30)` | Substring search across table/column names and descriptions. |
-| `get_relationships(table, schema=None, direction="both")` | FK edges touching a table, incoming and/or outgoing. |
+| `search_tables(query, limit=30)` | Substring search across table/column names and descriptions. Each result lists the columns that matched. |
+| `get_relationships(table, schema=None, direction="both")` | FK edges touching a table, incoming and/or outgoing. `direction` must be `outgoing`, `incoming` or `both`. Each edge names the group on both ends and is flagged `cross_database` when it crosses into a separate DDA database. |
 
 **Ambiguous table names:** 24 table names (including `course_main`, `users`, and `course_users`) exist in more than one schema-folder group — e.g. `course_main` lives under both `as_core` and `stats`. `get_table`/`get_relationships` return `{"ambiguous": true, "candidates": [...]}` instead of guessing when `schema` isn't given for one of these; call again with `schema` set.
+
+**Relationships are matched to the exact copy.** `schema.json`'s top-level `relationships` list has table names only, so the server builds its edges from each table's own `foreign_keys` instead, which know their group. A foreign key's target is resolved to the referencing table's own group first, then to a group in the same database. As a result `stats.course_main` has no relationships (the vendor docs define no foreign keys in the stats database), rather than the primary database's 90 references to `as_core.course_main`.
 
 ## Running it
 
