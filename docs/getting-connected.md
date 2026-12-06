@@ -26,7 +26,7 @@ When your institution activates DDA, Blackboard provides:
 
 DDA access is restricted to a fixed list of whitelisted IP addresses. Blackboard will ask you to provide up to five source IP addresses at setup — only connections from those addresses will be accepted.
 
-Each Blackboard site has its own DDA database and its own allowlist. Production, test, and any additional sites your institution runs are managed separately, so an address approved for one does not carry over to another. When you add a server, ask for it to be added on every site it needs to reach.
+DDA is normally provided for your production site only. A test or stage site has its own DDA database only by special arrangement, at additional cost. Where an institution does have DDA on more than one site, each site has its own database and its own allowlist, so an address approved for one does not carry over to another. When you add a server, ask for it to be added on every site it needs to reach.
 
 To find your machine's IP, visit [checkip.amazonaws.com](http://checkip.amazonaws.com/). If you use a VPN such as Zscaler, disable it first or you may get the VPN's egress address instead of your machine's actual IP.
 

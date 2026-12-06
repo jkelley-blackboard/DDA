@@ -28,7 +28,7 @@ This repository includes a growing collection of ready-to-use SQL queries for co
 
 - [Browse the SQL Library on GitHub](https://github.com/jkelley-blackboard/DDA/tree/main/sql_library)
 
-> Always test queries in a non-production context before using results in institutional reports. Scripts may require adaptation for your schema version or institutional configuration.
+> Always check a query before using its results in institutional reports: run it first with a small date range or a `LIMIT`, and spot-check a few rows against what Blackboard shows. Scripts may require adaptation for your schema version or institutional configuration.
 
 ---
 

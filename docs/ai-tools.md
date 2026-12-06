@@ -40,7 +40,7 @@ Other questions that work well:
 - "Write a query that counts logins per day for the last 30 days. Remember that activity_accumulator needs a date filter."
 - "What changed in the schema in the last release?"
 
-Always run a generated query on your Test/Stage site or with a small date range first, and check the results make sense before you rely on them.
+DDA is normally available for your production site only, so there's usually no separate copy to test against. Try a generated query with a small date range or a `LIMIT` first, and spot-check a few rows against what Blackboard shows before you rely on the results.
 
 ## Connect Claude Desktop to the schema tools
 

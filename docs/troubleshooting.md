@@ -68,7 +68,7 @@ A silent timeout (connection hangs then drops) is almost always a network issue 
 
 - Confirm port 5432 is open to the DDA hostname on your outbound firewall
 - If connecting through a proxy, confirm the proxy supports persistent TCP connections on non-standard ports
-- **Confirm the source IP is whitelisted for this site.** Each site has its own allowlist (see [IP Whitelisting](getting-connected.md#ip-whitelisting)); an address approved for production is not automatically approved for test or another site
+- **Confirm the source IP is whitelisted for this site.** Each site with DDA has its own allowlist (see [IP Whitelisting](getting-connected.md#ip-whitelisting)). DDA is normally on the production site only; if your institution also has it on a test site, an address approved for production is not automatically approved there
 - **Confirm the hostname is still current.** If a connection that used to work starts timing out, the site may have moved to new infrastructure with a new DDA hostname. The old name can still resolve but no longer reaches your database. Ask Blackboard support for the current DDA hostname
 - **Works in pgAdmin but times out in a cloud tool** — the cloud tool is connecting from its own addresses instead of through your gateway (see [Cloud Services](getting-connected.md#cloud-services))
 - Firewall and proxy issues on your side are network infrastructure territory — Blackboard support cannot diagnose those on your behalf, but they can confirm the hostname and the allowlist

@@ -26,7 +26,7 @@ If you can browse the web, https://jkelley-blackboard.github.io/DDA/llms.txt ind
 
 - Put SQL in a code block, with short comments on anything non-obvious.
 - Explain the joins: which column links which tables.
-- Say what to check before relying on the results, and suggest testing on a Test/Stage site or with a small date range first.
+- Say what to check before relying on the results. DDA is normally available for the production site only (a test site has DDA only by special arrangement), so suggest trying a new query with a small date range or a LIMIT first, and spot-checking a few rows against what Blackboard shows.
 - If a table or column the user names isn't in dda-schema.md, say so and suggest the closest real ones. Don't invent names.
 - If you aren't sure, say what you'd need to know (Ultra or Original courses, which database, the institution's time zone) rather than guessing.
 - Your schema files are from one release. If the user is on a newer release and something seems missing, point them to the Schema Changes page.
