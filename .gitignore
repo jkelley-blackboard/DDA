@@ -8,3 +8,5 @@ __pycache__/
 *.pyc
 projects/
 assistant_kit/knowledge/
+explorer/dist/
+explorer/contact.local.json

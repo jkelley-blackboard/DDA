@@ -102,9 +102,9 @@ footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-to
   <div class="meta" id="meta">Loading schema…</div>
 </header>
 <nav aria-label="Views">
+  <a href="#about" id="nav-about">About &amp; setup</a>
   <a href="#explore" id="nav-explore" aria-current="page">Explore</a>
   <a href="#ask" id="nav-ask">Ask Claude</a>
-  <a href="#about" id="nav-about">About &amp; setup</a>
 </nav>
 
 <section id="explore" class="view on">
@@ -143,7 +143,7 @@ footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-to
 <section id="about" class="view" aria-label="About and setup">
   <div>
     <h2>About DDA, this page and the repo</h2>
-    <div class="toc scroll"><a href="#about" data-jump="a-dda">What DDA is</a><a href="#about" data-jump="a-page">Using this page</a><a href="#about" data-jump="a-claude">DDA tools in Claude</a><a href="#about" data-jump="a-repo">The repo</a><a href="#about" data-jump="a-links">Links</a></div>
+    <div class="toc scroll"><a href="#about" data-jump="a-dda">What DDA is</a><a href="#about" data-jump="a-page">Using this page</a><a href="#about" data-jump="a-claude">DDA tools in Claude</a><a href="#about" data-jump="a-help">Questions and help</a><a href="#about" data-jump="a-repo">The repo</a><a href="#about" data-jump="a-links">Links</a></div>
 
     <h3 id="a-dda">What DDA is</h3>
     <p>Blackboard® Direct Data Access (DDA) gives your institution <b>read-only PostgreSQL access to a near real-time replica</b> of your Blackboard LMS database, never the production database itself. You query it with SQL, from tools such as pgAdmin, DBeaver or Python, for reporting and integrations.</p>
@@ -188,6 +188,10 @@ footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-to
     <div data-code="cc"></div>
     <p>If the tools don't appear, check for curly quotes in the config, or use the full path to <code>uvx</code> (run <code>which uvx</code> or <code>where uvx</code>). After a schema release, add <code>--refresh</code> once to pick up the new version. Full details: <a href="https://jkelley-blackboard.github.io/DDA/ai-tools.html">Using This Site with AI Tools</a>.</p>
 
+    <h3 id="a-help">Questions and help</h3>
+    <p>Questions, ideas, or a query that isn't working? <span class="contact"></span></p>
+    <p>To report a mistake in the schema reference or contribute a script, <a href="https://github.com/jkelley-blackboard/DDA/issues">open an issue on GitHub</a>.</p>
+
     <h3 id="a-repo">The repo</h3>
     <p><a href="https://github.com/jkelley-blackboard/DDA">github.com/jkelley-blackboard/DDA</a> is the source for the community site, this page's data, and the MCP server. It's a community-maintained project, not official Blackboard documentation or a supported product.</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Folder</th><th>What's in it</th></tr></thead><tbody>
@@ -209,13 +213,30 @@ footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-to
   </div>
 </section>
 
-<footer>Built from the <a href="https://jkelley-blackboard.github.io/DDA/">DDA Resource Guide</a> and its <a href="https://github.com/jkelley-blackboard/DDA">GitHub repository</a>, a community-maintained project. The site and repo are not official Blackboard documentation. For official guidance, use <a href="https://help.anthology.com/blackboard/administrator/en/integrations/direct-data-access.html">Direct Data Access in Blackboard Help</a>.</footer>
+<footer>Built from the <a href="https://jkelley-blackboard.github.io/DDA/">DDA Resource Guide</a> and its <a href="https://github.com/jkelley-blackboard/DDA">GitHub repository</a>, a community-maintained project. The site and repo are not official Blackboard documentation. For official guidance, use <a href="https://help.anthology.com/blackboard/administrator/en/integrations/direct-data-access.html">Direct Data Access in Blackboard Help</a>.<br>Questions about this page: <span class="contact"></span></footer>
 
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D = null, byName = new Map(), bySchemaName = new Map();
+
+/* ---------- contact: the email is filled in at publish time (tools/build_explorer_data.py), so it stays out of the public repo ---------- */
+const CONTACT_NAME = 'Jeff Kelley';
+const CONTACT_EMAIL = '';
+const CONTACT_SLACK = '';
+for (const el of document.querySelectorAll('.contact')) {
+  const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; return a; };
+  if (CONTACT_SLACK || CONTACT_EMAIL) {
+    el.append(`Contact ${CONTACT_NAME}`);
+    if (CONTACT_SLACK) el.append(' by ', link('https://slack.com/app_redirect?channel=' + encodeURIComponent(CONTACT_SLACK), 'direct message on Slack'));
+    if (CONTACT_SLACK && CONTACT_EMAIL) el.append(' or');
+    if (CONTACT_EMAIL) el.append(' at ', link('mailto:' + CONTACT_EMAIL, CONTACT_EMAIL));
+    el.append('.');
+  } else {
+    el.append(`Contact ${CONTACT_NAME} through the `, link('https://github.com/jkelley-blackboard/DDA/issues', 'GitHub issues page'), '.');
+  }
+}
 
 /* ---------- matching: same rules as the MCP server's text_match.py ---------- */
 const SEP = /[\s_\-./]+/g;

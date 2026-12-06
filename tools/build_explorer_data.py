@@ -15,8 +15,16 @@ Runs automatically:
   - from .github/workflows/build-explorer-data.yml, on pushes that change
     sql_library/, schema.json or this script
 
+It also writes explorer/dist/index.html, the page ready to publish: a copy of
+explorer/index.html with the maintainer's contact details filled in: an email
+and a Slack user ID (for a "direct message on Slack" link). They come from the
+DDA_EXPLORER_CONTACT_EMAIL / DDA_EXPLORER_CONTACT_SLACK environment variables or
+from explorer/contact.local.json ({"email": "...", "slack": "U..."}), which is
+.gitignored, so they never reach the public repo. With neither, the page points
+people to GitHub issues instead.
+
 Usage (from the repo root):
-  python tools/build_explorer_data.py           # write explorer/dda-data.json
+  python tools/build_explorer_data.py           # write explorer/dda-data.json and explorer/dist/index.html
   python tools/build_explorer_data.py --check   # exit 1 if the committed file is stale
 
 Standard library only.
@@ -26,11 +34,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "explorer" / "dda-data.json"
+PAGE = REPO / "explorer" / "index.html"
+DIST_PAGE = REPO / "explorer" / "dist" / "index.html"
+CONTACT_FILE = REPO / "explorer" / "contact.local.json"
+# Lines in index.html replaced at publish time, keyed by contact.local.json field.
+CONTACT_MARKERS = {"email": "const CONTACT_EMAIL = '';", "slack": "const CONTACT_SLACK = '';"}
 SERVER_SRC = REPO / "mcp_server" / "src"
 
 
@@ -86,6 +100,29 @@ def build() -> str:
     return json.dumps(payload, separators=(",", ":")) + "\n"
 
 
+def contact() -> dict:
+    local = json.loads(CONTACT_FILE.read_text(encoding="utf-8")) if CONTACT_FILE.is_file() else {}
+    return {
+        key: (os.environ.get(f"DDA_EXPLORER_CONTACT_{key.upper()}") or local.get(key) or "").strip()
+        for key in CONTACT_MARKERS
+    }
+
+
+def write_page() -> tuple[Path, dict]:
+    """Write explorer/dist/index.html with the contact details filled in. Returns the path and the details used."""
+    html = PAGE.read_text(encoding="utf-8")
+    details = contact()
+    for key, marker in CONTACT_MARKERS.items():
+        if html.count(marker) != 1:
+            sys.exit(f"{PAGE.relative_to(REPO)} must contain exactly one line: {marker}")
+        if details[key]:
+            name = marker.split("=")[0].strip()
+            html = html.replace(marker, f"{name} = {json.dumps(details[key])};")
+    DIST_PAGE.parent.mkdir(parents=True, exist_ok=True)
+    DIST_PAGE.write_text(html, encoding="utf-8", newline="\n")
+    return DIST_PAGE, details
+
+
 def write() -> Path:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(build(), encoding="utf-8", newline="\n")
@@ -108,6 +145,9 @@ def main() -> None:
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(fresh, encoding="utf-8", newline="\n")
+    page, details = write_page()
+    who = ", ".join(f"{k}: {v}" for k, v in details.items() if v) or "none set: the page will point to GitHub issues"
+    print(f"Wrote {page.relative_to(REPO)} (contact {who})")
     d = json.loads(fresh)
     print(f"Wrote {OUT.relative_to(REPO)}: schema {d['version']}, {len(d['tables'])} tables, "
           f"{len(d['edges'])} joins, {len(d['sql'])} scripts, {len(fresh) / 1048576:.1f} MB")

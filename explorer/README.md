@@ -10,6 +10,8 @@ A single-page explorer for the DDA schema and SQL library, published as a Claude
 |---|---|---|
 | `index.html` | The page | Yes |
 | `dda-data.json` | Schema and SQL library data the page loads, about 1.2 MB | Yes, generated |
+| `dist/index.html` | The page with contact details filled in, ready to publish | No, generated |
+| `contact.local.json` | `{"email": "...", "slack": "U..."}` for the page's contact line, kept out of the public repo | No |
 
 ## Keeping it current
 
