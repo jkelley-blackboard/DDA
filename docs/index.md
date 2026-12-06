@@ -18,8 +18,8 @@ title: Working with DDA
 - [PostgreSQL & SQL Guide](postgres-sql-guide.md)
 - [Troubleshooting](troubleshooting.md)
 - [Community & Resources](community.md)
-
 - [Using This Site with AI Tools](ai-tools.md)
+
 This site provides documentation and resources for working with Blackboard's **Direct Data Access (DDA)** service.
 
 ## Official Documentation
