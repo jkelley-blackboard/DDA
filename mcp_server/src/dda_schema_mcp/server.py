@@ -1,13 +1,41 @@
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
-from . import schema_data
+from . import schema_data, sql_library
 
-mcp = FastMCP("dda-schema")
+# Sent to the client once, when it connects. Clients typically add it to the
+# model's context, so it carries the facts that apply to every query rather than
+# to one tool.
+INSTRUCTIONS = """\
+Schema reference for Blackboard Direct Data Access (DDA): a read-only PostgreSQL copy \
+of a Blackboard LMS (Learn) database. These tools read committed documentation only; \
+they never connect to a database.
+
+When writing SQL for DDA:
+- Access is SELECT only. All tables are in the public schema, so no prefix is needed.
+- Timestamps are stored in UTC.
+- A deployment has five separate databases: primary (courses, users, enrollments, \
+grades), _stats (activity history beyond about 180 days), _admin, _cms_doc and _cms \
+(Content Collection). A query can join across them only through dblink. list_schemas \
+says which database each schema-folder group lives in.
+- activity_accumulator is very large: always filter it by a date range.
+- Use LEFT JOIN for optional or extended-data tables; an inner join drops rows silently.
+
+Suggested order: search_tables to find tables, get_table for columns, \
+get_relationships for joins, and find_sql_examples to start from a tested query \
+before writing one from scratch."""
+
+mcp = FastMCP("dda-schema", instructions=INSTRUCTIONS)
+
+# Every tool only reads committed files: it changes nothing, returns the same
+# answer for the same input, and reaches nothing outside this repo. Clients use
+# these hints to decide, for example, whether to ask before calling a tool.
+READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_schemas() -> dict[str, Any]:
     """List all vendor schema-folder groups in the DDA schema, with per-group table
     counts and a hint about which physical DDA database each group's tables actually
@@ -16,7 +44,7 @@ def list_schemas() -> dict[str, Any]:
     return schema_data.list_schemas()
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_tables(
     schema: str | None = None,
     common_only: bool = False,
@@ -31,7 +59,7 @@ def list_tables(
     return schema_data.list_tables(schema=schema, common_only=common_only, limit=limit, offset=offset)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_table(table: str, schema: str | None = None) -> dict[str, Any]:
     """Get full detail for one table by name (case-insensitive): description, columns
     (with types, nullability, defaults, enum value constraints), primary key, foreign
@@ -43,7 +71,7 @@ def get_table(table: str, schema: str | None = None) -> dict[str, Any]:
     return schema_data.get_table(table, schema=schema)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def search_tables(query: str, limit: int = 30) -> dict[str, Any]:
     """Case-insensitive substring search across table names, column names, and their
     descriptions. Results are ranked table-name match first, then column-name match,
@@ -53,7 +81,7 @@ def search_tables(query: str, limit: int = 30) -> dict[str, Any]:
     return schema_data.search_tables(query, limit=limit)
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def get_relationships(
     table: str,
     schema: str | None = None,
@@ -71,6 +99,28 @@ def get_relationships(
     `cross_database: true` joins two separate DDA databases, which a query can only do
     through dblink."""
     return schema_data.get_relationships(table, schema=schema, direction=direction)
+
+
+@mcp.tool(annotations=READ_ONLY)
+def find_sql_examples(query: str | None = None, table: str | None = None, limit: int = 10) -> dict[str, Any]:
+    """Search the repo's library of tested DDA reporting scripts (sql_library/), so you
+    can start from a working query instead of writing one from scratch. `query` is a
+    case-insensitive substring matched against the tables each script uses, its file
+    name and one-line description, then its full SQL text (ranked in that order).
+    `table` limits results to scripts that query that table. Give either, both, or
+    neither (neither lists every script). Returns summaries only: path, description
+    and tables used. Call get_sql_example with a path for the SQL itself."""
+    return sql_library.find_sql_examples(query=query, table=table, limit=limit)
+
+
+@mcp.tool(annotations=READ_ONLY)
+def get_sql_example(path: str) -> dict[str, Any]:
+    """Get the full SQL of one sql_library script, by the `path` find_sql_examples
+    returned (for example "auto_zero_analysis.sql" or
+    "content_collection/_BASE_course_purge_storage_impact.sql"). Scripts keep
+    institution-specific values (course IDs, dates, usernames) as commented-out
+    examples, so read the header and adjust those before running."""
+    return sql_library.get_sql_example(path)
 
 
 if __name__ == "__main__":

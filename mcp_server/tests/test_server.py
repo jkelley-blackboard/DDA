@@ -63,6 +63,35 @@ async def test_get_relationships_tool():
 
 
 @pytest.mark.anyio
+async def test_server_sends_instructions():
+    async with create_connected_server_and_client_session(mcp) as session:
+        init = await session.initialize()
+        assert "dblink" in init.instructions
+        assert "activity_accumulator" in init.instructions
+
+
+@pytest.mark.anyio
+async def test_every_tool_is_marked_read_only():
+    async with create_connected_server_and_client_session(mcp) as session:
+        tools = (await session.list_tools()).tools
+        assert len(tools) == 7
+        for tool in tools:
+            assert tool.annotations.readOnlyHint is True, tool.name
+            assert tool.annotations.openWorldHint is False, tool.name
+
+
+@pytest.mark.anyio
+async def test_sql_example_tools():
+    async with create_connected_server_and_client_session(mcp, raise_exceptions=True) as session:
+        found = _result_dict(await session.call_tool("find_sql_examples", {"table": "gradebook_grade"}))
+        assert found["match_count"] > 0
+        path = found["results"][0]["path"]
+        script = _result_dict(await session.call_tool("get_sql_example", {"path": path}))
+        assert script["path"] == path
+        assert "gradebook_grade" in script["sql"].lower()
+
+
+@pytest.mark.anyio
 async def test_get_relationships_rejects_unknown_direction():
     # direction is a Literal, so the tool's input schema lists the allowed values
     # and a typo is rejected before it reaches schema_data, instead of silently

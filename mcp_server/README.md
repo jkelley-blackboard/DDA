@@ -23,7 +23,15 @@ pip install -e .
 | `list_tables(schema=None, common_only=False, limit=100, offset=0)` | Lightweight table summaries, optionally filtered/paginated. |
 | `get_table(table, schema=None)` | Full detail for one table: columns, types, constraints, enum values, PK/FK, indexes. |
 | `search_tables(query, limit=30)` | Substring search across table/column names and descriptions. Each result lists the columns that matched. |
+| `find_sql_examples(query=None, table=None, limit=10)` | Search the scripts in [`sql_library/`](../sql_library/README.md) by the tables they use, their name and description, or their SQL text. Returns summaries. |
+| `get_sql_example(path)` | The full SQL of one script, by the path `find_sql_examples` returned. Only scripts in `sql_library/` can be read. |
 | `get_relationships(table, schema=None, direction="both")` | FK edges touching a table, incoming and/or outgoing. `direction` must be `outgoing`, `incoming` or `both`. Each edge names the group on both ends and is flagged `cross_database` when it crosses into a separate DDA database. |
+
+Every tool is marked read-only (`readOnlyHint`), idempotent and closed-world (`openWorldHint: false`), since all of them only read files committed to this repo.
+
+**Server instructions:** when a client connects, the server sends a short briefing (`INSTRUCTIONS` in `server.py`) with the rules that apply to every DDA query: SELECT only, UTC timestamps, the five databases and `dblink`, date-filtering `activity_accumulator`, and `LEFT JOIN` for optional tables. Keep it in step with the DDA Environment Notes in the repo's `CLAUDE.md`.
+
+The SQL library is read from `sql_library/` at startup; set `DDA_SQL_LIBRARY_PATH` to use another folder.
 
 **Ambiguous table names:** 24 table names (including `course_main`, `users`, and `course_users`) exist in more than one schema-folder group — e.g. `course_main` lives under both `as_core` and `stats`. `get_table`/`get_relationships` return `{"ambiguous": true, "candidates": [...]}` instead of guessing when `schema` isn't given for one of these; call again with `schema` set.
 
@@ -51,7 +59,7 @@ claude mcp add dda-schema -- python -m dda_schema_mcp.server
 pytest
 ```
 
-Two layers: `tests/test_schema_data.py` unit-tests the plain query functions directly, `tests/test_server.py` exercises the actual tool wiring via an in-memory MCP client session (no subprocess, no live DDA connection).
+Two layers: `tests/test_schema_data.py` and `tests/test_sql_library.py` unit-test the plain query functions directly, `tests/test_server.py` exercises the actual tool wiring via an in-memory MCP client session (no subprocess, no live DDA connection).
 
 ## Possible follow-ups (not built yet)
 
