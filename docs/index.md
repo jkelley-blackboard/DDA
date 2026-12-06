@@ -19,6 +19,7 @@ title: Working with DDA
 - [Troubleshooting](troubleshooting.md)
 - [Community & Resources](community.md)
 
+- [Using This Site with AI Tools](ai-tools.md)
 This site provides documentation and resources for working with Blackboard's **Direct Data Access (DDA)** service.
 
 ## Official Documentation

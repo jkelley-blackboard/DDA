@@ -37,6 +37,7 @@ The schema JSON below is the most useful single file: every table, column, type,
 
 ## Optional
 
+- [Using this site with AI tools](https://jkelley-blackboard.github.io/DDA/ai-tools.html): how to point an AI chat at this site, or connect Claude Desktop to the schema tools
 - [MCP server](https://github.com/jkelley-blackboard/DDA/tree/main/mcp_server): schema and SQL library lookups as tools for MCP clients such as Claude, Cursor and VS Code
 - [Community and resources](https://jkelley-blackboard.github.io/DDA/community.html): where to find help and share queries
 - [Overview](https://jkelley-blackboard.github.io/DDA/): the site's home page
