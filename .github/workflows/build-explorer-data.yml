@@ -1,0 +1,55 @@
+name: Build Schema Explorer Data
+
+# Rebuilds explorer/dda-data.json, the data behind the DDA Schema Explorer
+# page, when the SQL library, the schema or the MCP server's loaders change.
+# Schema updates already include it (tools/update_schema.py rebuilds it), so
+# this mostly catches new and edited sql_library/ scripts.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sql_library/**'
+      - 'docs/schema-*/schema/schema.json'
+      - 'mcp_server/src/dda_schema_mcp/**'
+      - 'tools/build_explorer_data.py'
+      - '.github/workflows/build-explorer-data.yml'
+  workflow_dispatch:
+
+# Both bot workflows commit to the same branch: run them one at a time.
+concurrency:
+  group: bot-commit-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build explorer data
+        run: python tools/build_explorer_data.py
+
+      - name: Commit data file if changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name  "schema-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add explorer/dda-data.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update schema explorer data (auto)"
+            git pull --rebase
+            git push
+          else
+            echo "No changes to commit."
+          fi

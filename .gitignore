@@ -1,4 +1,5 @@
 CLAUDE.md
+.claude/
 .vscode/
 tools/dda_query.ps1
 tools/dda_schema_introspect.ps1

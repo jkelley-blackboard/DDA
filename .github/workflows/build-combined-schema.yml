@@ -8,6 +8,11 @@ on:
       - '.github/workflows/build-combined-schema.yml'
   workflow_dispatch:
 
+# Both bot workflows commit to the same branch: run them one at a time.
+concurrency:
+  group: bot-commit-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -35,6 +40,7 @@ jobs:
           git add docs/schema-*/schema/all_tables_combined.html
           if ! git diff --cached --quiet; then
             git commit -m "Update combined schema tables (auto)"
+            git pull --rebase
             git push
           else
             echo "No changes to commit."

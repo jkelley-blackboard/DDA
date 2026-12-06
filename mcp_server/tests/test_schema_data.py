@@ -96,6 +96,14 @@ def test_get_relationships_edges_name_both_schemas(schema_data):
     assert edge["from_schema"] == "crs_content"
     assert edge["to_schema"] == "as_core"
     assert "cross_database" not in edge
+    assert edge["to_column"] == "pk1"
+
+
+def test_get_relationships_names_non_pk1_join_columns(schema_data):
+    out = schema_data.get_relationships("rubric_link", direction="outgoing")["outgoing"]
+    joins = {(e["from_column"], e["to_table"], e["to_column"]) for e in out}
+    assert ("version", "rubric", "version") in joins
+    assert ("rubric_pk1", "rubric", "pk1") in joins
 
 
 def test_search_tables_lists_matched_columns(schema_data):

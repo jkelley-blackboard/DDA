@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DDA Schema Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&family=Wittgenstein:wght@500;700&display=swap">
+<style>
+/* VOICE: Blackboard 2026, lucid: a precise working tool for people writing SQL, every word earns its keep.
+   IDEA: a well-kept reference index: every table an entry, every foreign key a cross-reference you can follow.
+   PICTURE: the tool itself; a Blackboard Green masthead, the selected table set large, columns and joins beneath.
+   COLOUR and TYPE: Base Light ground, Base Dark text, Blackboard Green for structure and actions, Green Tone highlights,
+     Fireside for separate-database warnings; Wittgenstein headings, IBM Plex Sans body, IBM Plex Mono code. No gradients.
+   LAYOUT: green masthead, tabs, search and results in a left column, the selected table or script on the right. */
+:root{color-scheme:light dark;--bg:light-dark(#F9F7F6,#172622);--ink:light-dark(#172622,#F9F7F6);--mut:light-dark(#55625E,#A9B5B1);--line:light-dark(#E4DFDB,#2B3D38);--soft:light-dark(#F1EDEA,#1E312C);--grn:light-dark(#1D5245,#40B598);--on-grn:light-dark(#F9F7F6,#172622);--warn:light-dark(#885E56,#D0825A);--warnbar:#D0825A;--code:light-dark(#F1EDEA,#12201C);--mast:#1D5245;--hi:#40B598}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans',Arial,sans-serif;overflow-x:clip}
+h1,h2,.big,#about h2{font-family:Wittgenstein,Georgia,serif}
+button,input,textarea{font:inherit;color:inherit}
+code,pre,.mono{font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
+code{overflow-wrap:anywhere;font-size:.92em}
+pre,.scroll{overflow-x:auto}
+a{color:inherit}
+.top{background:var(--mast);color:#F9F7F6;padding:26px max(4vw,16px) 22px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between}
+h1{font-weight:700;font-size:clamp(30px,4.4vw,48px);line-height:1.05;margin:0;text-wrap:balance}
+.meta{color:#BBE6F5;font-size:14px;padding-bottom:6px}
+nav{display:flex;flex-wrap:wrap;gap:0;padding:14px max(4vw,16px) 0;border-bottom:2px solid var(--grn)}
+nav a{padding:10px 18px 9px;text-decoration:none;font-weight:600;border:2px solid transparent;border-bottom:0;margin-bottom:-2px;color:var(--mut)}
+nav a:hover{color:var(--grn)}
+nav a[aria-current=page]{border-color:var(--grn);background:var(--bg);color:var(--grn)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,.hit:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.view{display:none}.view.on{display:grid}
+#explore{grid-template-columns:minmax(0,360px) minmax(0,1fr);min-height:70vh}
+.side{border-right:1px solid var(--line);padding:18px 18px 40px max(4vw,16px)}
+.q{width:100%;font-size:17px;padding:12px 14px;border:2px solid var(--grn);border-radius:6px;background:var(--bg);min-height:48px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 14px}
+.grp{font-weight:700;color:var(--grn);font-size:14px;margin:18px 0 4px;display:flex;justify-content:space-between}
+.grp span{color:var(--mut);font-weight:400}
+.hit{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 6px;cursor:pointer;min-height:44px}
+.hit:hover{background:var(--soft)}.hit.sel{background:var(--grn);color:var(--on-grn)}.hit.sel .sub{color:inherit;opacity:.75}
+.hit b{font-weight:600;overflow-wrap:anywhere}
+.sub{display:block;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border:1.5px solid currentColor;border-radius:999px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.x{color:var(--warn)}.hit.sel .tag.x{color:inherit}
+.main{padding:22px max(4vw,16px) 60px;max-width:1240px}
+.big{font-weight:700;font-size:clamp(28px,4vw,46px);line-height:1.1;margin:0 0 6px;overflow-wrap:anywhere;color:var(--grn)}
+.lede{max-width:70ch;margin:6px 0 18px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 26px;font-size:14px;color:var(--mut);margin:10px 0 20px;padding:10px 0;border-block:1px solid var(--line)}
+.facts b{color:var(--ink)}
+h3{font-size:20px;font-weight:700;margin:30px 0 8px;padding-top:10px;border-top:3px solid var(--grn);color:var(--grn)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--grn);padding:6px 10px 6px 0}
+td{border-bottom:1px solid var(--line);padding:7px 10px 7px 0;vertical-align:top}
+td.n{font-weight:600;white-space:nowrap}
+td .vals{display:block;margin-top:3px;color:var(--mut);font-size:13px}
+.pk{color:var(--grn);font-weight:700;font-size:12px;margin-left:4px}
+.conn{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px}
+.link{background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--hi);text-underline-offset:3px;font-weight:600;color:var(--grn);text-align:left}
+.link:hover{text-decoration-thickness:2px}
+a{color:var(--grn);text-decoration-color:var(--hi);text-underline-offset:3px}
+.edge{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.edge .arrow{color:var(--hi);font-weight:700;margin:0 6px}
+.btn{background:var(--grn);color:var(--on-grn);border:2px solid var(--grn);border-radius:6px;padding:10px 18px;font-weight:600;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--bg);color:var(--grn)}
+.btn:disabled{opacity:.5;cursor:default}
+.codebox{position:relative;margin:10px 0}
+.codebox pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:14px;font-size:13px;line-height:1.5;margin:0;max-height:70vh}
+.codebox .btn{position:absolute;top:8px;right:8px;padding:4px 12px;min-height:32px;font-size:13px}
+.empty{color:var(--mut);max-width:60ch;padding:20px 0}
+.empty .big{color:var(--grn)}
+.starter{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chip{background:var(--bg);color:var(--grn);border:1.5px solid var(--grn);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:40px;font-size:14px;text-align:left}
+.chip:hover{background:var(--grn);color:var(--on-grn)}
+#ask{grid-template-columns:minmax(0,1fr);padding:22px max(4vw,16px) 60px;max-width:1000px}
+textarea{width:100%;min-height:96px;padding:12px 14px;border:2px solid var(--grn);border-radius:6px;background:var(--bg);font-size:16px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.turn{border-top:3px solid var(--grn);margin-top:26px;padding-top:12px}
+.turn .qtext{font-weight:700;color:var(--grn);font-size:19px;line-height:1.3}
+.trace{font-size:13px;color:var(--mut);margin:8px 0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.trace span::before{content:"→ ";color:var(--hi)}
+.ans{max-width:78ch}.ans p,.ans li{margin:.5em 0}.ans h4{margin:1.1em 0 .3em;font-size:17px}
+.note{font-size:13px;color:var(--mut);margin-top:14px;max-width:80ch}
+.warn{border-left:4px solid var(--warnbar);padding:8px 12px;background:var(--soft);font-size:14px;margin:12px 0}
+#about{grid-template-columns:minmax(0,1fr);padding:22px max(4vw,16px) 60px;max-width:1040px}
+#about h2{font-weight:700;color:var(--grn);font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0 0 10px}
+#about p,#about li{max-width:72ch}#about ol,#about ul{padding-left:1.3em}#about li{margin:.35em 0}
+.toc{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:4px 0 8px}.toc a{font-weight:600}
+.dbs td:first-child{white-space:nowrap}
+footer{padding:20px max(4vw,16px) 40px;font-size:13px;color:var(--mut);border-top:1px solid var(--line)}
+@media(max-width:820px){#explore{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:2px solid var(--ink);padding-right:max(4vw,16px)}.results{max-height:46vh;overflow-y:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut);font:400 13px 'IBM Plex Sans',Arial,sans-serif}.stack td:empty{display:none}td.n{white-space:normal}}
+@media(max-width:600px){.codebox pre{padding-top:46px}nav a{padding:10px 11px 9px;font-size:15px}}
+@media(prefers-reduced-motion:no-preference){.main>*{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>DDA Schema Explorer</h1>
+  <div class="meta" id="meta">Loading schema…</div>
+</header>
+<nav aria-label="Views">
+  <a href="#explore" id="nav-explore" aria-current="page">Explore</a>
+  <a href="#ask" id="nav-ask">Ask Claude</a>
+  <a href="#about" id="nav-about">About &amp; setup</a>
+</nav>
+
+<section id="explore" class="view on">
+  <div class="side">
+    <label for="q" class="hint" style="display:block;margin:0 0 6px">Search tables, columns, descriptions and the SQL library</label>
+    <input id="q" class="q" type="search" placeholder="e.g. gradebook, last login, auto zero" autocomplete="off" spellcheck="false">
+    <p class="hint">Spaces, hyphens and underscores match each other.</p>
+    <div class="results" id="results"></div>
+  </div>
+  <div class="main" id="detail">
+    <div class="empty">
+      <h2 class="big">Find a table, follow its joins.</h2>
+      <p>Search on the left, or start from one of the tables most queries begin with:</p>
+      <div class="starter" id="anchors"></div>
+      <p>Every table shows its columns, allowed values, keys, which database it lives in, and the tested scripts in the SQL library that use it. This page reads the published schema reference only. It never connects to a DDA database.</p>
+    </div>
+  </div>
+</section>
+
+<section id="ask" class="view" aria-label="Ask Claude">
+  <div>
+    <label for="aq" style="font-weight:800;font-size:20px;display:block;margin-bottom:8px">Ask for a query, or ask about the schema</label>
+    <textarea id="aq" placeholder="e.g. Count logins per day over the last 30 days"></textarea>
+    <div class="row">
+      <button class="btn" id="go">Ask</button>
+      <button class="btn ghost" id="stop" hidden>Stop</button>
+      <button class="btn ghost" id="clear" hidden>New conversation</button>
+    </div>
+    <div class="starter" id="examples"></div>
+    <div id="askOff" class="warn" hidden>Asking Claude isn't available in this view. You can still use Explore.</div>
+    <div id="turns"></div>
+    <p class="note">Claude looks tables up with the same tools as the DDA plugin, and checks the SQL library first. Before relying on a generated query, run it first with a small date range or a <code>LIMIT</code>, and spot-check a few rows against what Blackboard shows. Don't paste credentials or student data.</p>
+  </div>
+</section>
+
+<section id="about" class="view" aria-label="About and setup">
+  <div>
+    <h2>About DDA, this page and the repo</h2>
+    <div class="toc scroll"><a href="#about" data-jump="a-dda">What DDA is</a><a href="#about" data-jump="a-page">Using this page</a><a href="#about" data-jump="a-claude">DDA tools in Claude</a><a href="#about" data-jump="a-repo">The repo</a><a href="#about" data-jump="a-links">Links</a></div>
+
+    <h3 id="a-dda">What DDA is</h3>
+    <p>Blackboard® Direct Data Access (DDA) gives your institution <b>read-only PostgreSQL access to a near real-time replica</b> of your Blackboard LMS database, never the production database itself. You query it with SQL, from tools such as pgAdmin, DBeaver or Python, for reporting and integrations.</p>
+    <ul>
+      <li><b>Connecting:</b> Blackboard provides a hostname, port <code>5432</code>, up to five credential sets, and requires SSL. Connections are only accepted from IP addresses on your site's allowlist. DDA is normally provided for your production site only; a test site has its own DDA only by special arrangement.</li>
+      <li><b>SELECT only.</b> You can't change data or create permanent objects.</li>
+      <li><b>Timestamps are UTC.</b> Convert with <code>AT TIME ZONE</code> for local times.</li>
+      <li><b>Start small.</b> Run a new query first with a small date range or a <code>LIMIT</code>, and spot-check a few rows against what Blackboard shows.</li>
+    </ul>
+    <p>A deployment is split across five databases. Most reporting needs only the primary database, plus <code>_stats</code> for older activity:</p>
+    <div class="scroll"><table class="stack dbs"><thead><tr><th>Database</th><th>What it holds</th><th>How to reach it</th></tr></thead><tbody>
+      <tr><td class="mono">BB&lt;deployment_id&gt;</td><td>Primary: courses, users, enrollments, content, grades, recent activity (about 180 days)</td><td>Your standard connection</td></tr>
+      <tr><td class="mono">…_stats</td><td>Activity history beyond about 180 days</td><td>Its own connection, or <code>dblink</code> from primary</td></tr>
+      <tr><td class="mono">…_admin</td><td>Internal system coordination</td><td><code>dblink</code></td></tr>
+      <tr><td class="mono">…_cms_doc, …_cms</td><td>Content Collection files and metadata (not publicly documented)</td><td><code>dblink</code></td></tr>
+    </tbody></table></div>
+    <p>Older docs that name the database <code>bb_bb60</code> or <code>BBLEARN</code> mean the primary database.</p>
+
+    <h3 id="a-page">Using this page</h3>
+    <ol>
+      <li><b>Explore:</b> search for a table, column or topic. Spaces, hyphens and underscores match each other, so <code>last login</code> finds <code>last_login_date</code>. Open a table for its columns, allowed values, keys, which database it lives in, its joins in both directions, and the tested scripts that use it. Select any table name to follow a join.</li>
+      <li><b>Orange tags</b> mark tables in a separate database, reachable only through <code>dblink</code>. A warning appears when a name exists in two databases (such as <code>users</code> in primary and <code>_stats</code>).</li>
+      <li><b>SQL library:</b> open a script to read it and copy it. Adjust the commented example values for your institution.</li>
+      <li><b>Ask Claude:</b> describe the report you need. Claude looks tables up with the same tools as the DDA plugin, checks the SQL library first, and shows which lookups it made. Use <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> to send, and ask follow-ups in the same conversation.</li>
+    </ol>
+    <p>This page reads the published schema reference only (release <span id="aboutVer">…</span>). It never connects to a DDA database. Don't paste credentials, and follow your institution's policy before pasting any student data.</p>
+
+    <h3 id="a-claude">DDA tools in Claude</h3>
+    <p>For the same lookups inside your own Claude chats, use one of these:</p>
+    <ul>
+      <li><b>DDA Query Assistant plugin</b> (Claude desktop app): bundles the schema tools and the DDA query rules and guides. Ask the person who shared this page for the plugin file, install it, then install <code>uv</code> as below.</li>
+      <li><b>MCP server only</b> (Claude Desktop, Claude Code, Cursor, VS Code): install <code>uv</code>, then add the server to your app's MCP settings.</li>
+      <li><b>No setup:</b> point any web-enabled AI chat at <a href="https://jkelley-blackboard.github.io/DDA/llms.txt">llms.txt</a>.</li>
+    </ul>
+    <p><b>1. Install uv</b>, then fully quit and reopen your app. Windows (PowerShell):</p>
+    <div data-code="uvwin"></div>
+    <p>macOS (Terminal):</p>
+    <div data-code="uvmac"></div>
+    <p><b>2. Claude Desktop:</b> Settings › Developer › Edit Config, add this to <code>claude_desktop_config.json</code>, save, and restart:</p>
+    <div data-code="json"></div>
+    <p><b>Claude Code:</b></p>
+    <div data-code="cc"></div>
+    <p>If the tools don't appear, check for curly quotes in the config, or use the full path to <code>uvx</code> (run <code>which uvx</code> or <code>where uvx</code>). After a schema release, add <code>--refresh</code> once to pick up the new version. Full details: <a href="https://jkelley-blackboard.github.io/DDA/ai-tools.html">Using This Site with AI Tools</a>.</p>
+
+    <h3 id="a-repo">The repo</h3>
+    <p><a href="https://github.com/jkelley-blackboard/DDA">github.com/jkelley-blackboard/DDA</a> is the source for the community site, this page's data, and the MCP server. It's a community-maintained project, not official Blackboard documentation or a supported product.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Folder</th><th>What's in it</th></tr></thead><tbody>
+      <tr><td class="mono"><a href="https://github.com/jkelley-blackboard/DDA/tree/main/docs">docs/</a></td><td>The documentation site (GitHub Pages), plus the expanded schema package and its machine-readable <code>schema.json</code></td></tr>
+      <tr><td class="mono"><a href="https://github.com/jkelley-blackboard/DDA/tree/main/sql_library">sql_library/</a></td><td>Tested, self-contained SQL scripts for common reports; the scripts on this page</td></tr>
+      <tr><td class="mono"><a href="https://github.com/jkelley-blackboard/DDA/tree/main/mcp_server">mcp_server/</a></td><td>The dda-schema MCP server: read-only schema and SQL library lookups for AI tools</td></tr>
+      <tr><td class="mono"><a href="https://github.com/jkelley-blackboard/DDA/tree/main/assistant_kit">assistant_kit/</a></td><td>Instructions and knowledge-file builder for a shared Claude Project or Custom GPT</td></tr>
+      <tr><td class="mono"><a href="https://github.com/jkelley-blackboard/DDA/tree/main/tools">tools/</a></td><td>Maintenance scripts, including the schema update and <code>schema.json</code> generator</td></tr>
+      <tr><td class="mono"><a href="https://github.com/jkelley-blackboard/DDA/tree/main/dda_s3_extract">dda_s3_extract/</a></td><td>Proof of concept: DDA table to Parquet to S3</td></tr>
+    </tbody></table></div>
+    <p>To contribute a query, add a <code>.sql</code> file to <code>sql_library/</code> whose first line is a <code>--</code> comment describing it, with no hardcoded institution values. Questions and fixes go through the repo's issues.</p>
+
+    <h3 id="a-links">Links</h3>
+    <ul>
+      <li><a href="https://help.anthology.com/blackboard/administrator/en/integrations/direct-data-access.html">Direct Data Access in Blackboard Help (official)</a></li>
+      <li><a href="https://jkelley-blackboard.github.io/DDA/">DDA Resource Guide (community site)</a>: <a href="https://jkelley-blackboard.github.io/DDA/getting-connected.html">Getting connected</a> · <a href="https://jkelley-blackboard.github.io/DDA/key-tables.html">Key tables</a> · <a href="https://jkelley-blackboard.github.io/DDA/activity-accumulator.html">activity_accumulator</a> · <a href="https://jkelley-blackboard.github.io/DDA/dblink.html">dblink</a> · <a href="https://jkelley-blackboard.github.io/DDA/schema-changes.html">Schema changes</a> · <a href="https://jkelley-blackboard.github.io/DDA/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="https://bbprepo.blackboard.com/#browse/browse:releases:bbdn%2fschema">Schema packages for each release (bbprepo)</a></li>
+    </ul>
+  </div>
+</section>
+
+<footer>Built from the <a href="https://jkelley-blackboard.github.io/DDA/">DDA Resource Guide</a> and its <a href="https://github.com/jkelley-blackboard/DDA">GitHub repository</a>, a community-maintained project. The site and repo are not official Blackboard documentation. For official guidance, use <a href="https://help.anthology.com/blackboard/administrator/en/integrations/direct-data-access.html">Direct Data Access in Blackboard Help</a>.</footer>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D = null, byName = new Map(), bySchemaName = new Map();
+
+/* ---------- matching: same rules as the MCP server's text_match.py ---------- */
+const SEP = /[\s_\-./]+/g;
+const norm = t => String(t || '').toLowerCase().replace(SEP, ' ').trim();
+const words = q => norm(q).split(' ').filter(Boolean);
+const mText = (w, t) => { if (!w.length) return false; const h = norm(t); return w.every(x => h.includes(x)); };
+const mName = (w, t) => w.length > 0 && norm(t).includes(w.join(' '));
+const close = (w, n) => { const ph = w.join(' '), x = norm(n); return x === ph ? 0 : x.startsWith(ph) ? 1 : 2; };
+const RANK = {table_name:0, column_name:1, description:2, column_description:3};
+
+function searchTables(query, limit = 30) {
+  const w = words(query); if (!w.length) return {query, match_count:0, results:[]};
+  const out = [];
+  for (const t of D.tables) {
+    const nh = t.c.filter(c => mName(w, c.n)).map(c => c.n);
+    const dh = t.c.filter(c => mText(w, c.d)).map(c => c.n);
+    let m = mName(w, t.n) ? 'table_name' : nh.length ? 'column_name' : mText(w, t.d) ? 'description' : dh.length ? 'column_description' : null;
+    if (!m) continue;
+    const r = {schema:t.s, table:t.n, database:t.db, matched_in:m, description:t.d};
+    const mc = nh.length ? nh : dh; if (mc.length) r.matched_columns = mc;
+    // Within a rank, best name match first (exact, starts with, contains), shorter names first.
+    const k = m === 'table_name' ? [close(w, t.n), t.n.length] : m === 'column_name' ? [Math.min(...nh.map(c => close(w, c))), t.n.length] : [0, 0];
+    out.push([RANK[m], k[0], k[1], r]);
+  }
+  out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  return {query, match_count:out.length, results:out.slice(0, limit).map(x => x[3])};
+}
+const SRANK = {table:0, name_or_description:1, body:2};
+function findSql(query, table, limit = 10) {
+  const w = words(query), qt = w.join('_'), t = (table || '').toLowerCase().trim(), out = [];
+  for (const s of D.sql) {
+    if (t && !s.t.includes(t)) continue;
+    let m = !w.length ? 'table' : s.t.includes(qt) ? 'table' : (mName(w, s.p) || mText(w, s.d)) ? 'name_or_description' : mText(w, s.x) ? 'body' : null;
+    if (m) out.push({path:s.p, description:s.d, tables:s.t, matched_in:m});
+  }
+  out.sort((a, b) => SRANK[a.matched_in] - SRANK[b.matched_in]);
+  return {query, table, script_count:D.sql.length, match_count:out.length, results:out.slice(0, limit)};
+}
+function resolve(name, schema) {
+  const c = byName.get(String(name || '').toLowerCase()) || [];
+  if (!c.length) return {error:`No table named '${name}' found${schema ? ` in schema '${schema}'` : ''}`};
+  if (schema) { const m = c.find(t => t.s.toLowerCase() === String(schema).toLowerCase()); return m ? {t:m} : {error:`No table named '${name}' in schema '${schema}'`}; }
+  if (c.length === 1) return {t:c[0]};
+  return {ambiguous:true, table:name, candidates:c.map(t => ({schema:t.s, table:t.n, database:t.db, description:t.d}))};
+}
+function rels(t) {
+  const E = D.edges, n = t.n.toLowerCase();
+  const toObj = e => ({from_schema:e[0], from_table:e[1], from_column:e[2], to_schema:e[3], to_table:e[4], to_column:e[7] || 'pk1', cross_database:!!e[6], ...(e[5].length ? {to_schema_candidates:e[5]} : {})});
+  return {
+    outgoing: E.filter(e => e[0] === t.s && e[1] === t.n).map(toObj),
+    incoming: E.filter(e => String(e[4] || '').toLowerCase() === n && (e[3] === t.s || e[5].includes(t.s))).map(toObj)
+  };
+}
+
+/* ---------- Explore view ---------- */
+const dbTag = db => db === 'primary' ? '' : `<span class="tag x" title="Separate database: join through dblink">${esc(db)} db</span>`;
+let current = null;
+function renderResults() {
+  const q = $('#q').value, box = $('#results');
+  if (!words(q).length) { box.innerHTML = ''; return; }
+  const T = searchTables(q, 60), S = findSql(q, null, 20);
+  const th = T.results.map(r => {
+    const key = r.schema + '.' + r.table, sel = current === 't:' + key ? ' sel' : '';
+    const sub = r.matched_columns && r.matched_in !== 'table_name' ?'columns: ' + r.matched_columns.join(', ') : r.description;
+    return `<button class="hit${sel}" data-t="${esc(r.table)}" data-s="${esc(r.schema)}"><b>${esc(r.table)}</b>${dbTag(r.database)}<span class="sub">${esc(r.schema)} · ${esc(sub)}</span></button>`;
+  }).join('');
+  const sh = S.results.map(r => `<button class="hit${current === 'q:' + r.path ? ' sel' : ''}" data-p="${esc(r.path)}"><b>${esc(r.path)}</b><span class="sub">${esc(r.description || '')}</span></button>`).join('');
+  box.innerHTML = `<div class="grp">Tables <span>${T.match_count > 60 ? '60 of ' : ''}${T.match_count}</span></div>${th || '<p class="hint">No tables match.</p>'}
+    <div class="grp">SQL library <span>${S.match_count}</span></div>${sh || '<p class="hint">No scripts match.</p>'}`;
+}
+function showTable(name, schema) {
+  const r = resolve(name, schema), el = $('#detail');
+  if (r.ambiguous) {
+    el.innerHTML = `<h2 class="big">${esc(name)}</h2><p class="lede">This name exists in more than one schema group. Pick the copy you mean:</p>` +
+      r.candidates.map(c => `<button class="hit" data-t="${esc(c.table)}" data-s="${esc(c.schema)}"><b>${esc(c.schema)}.${esc(c.table)}</b>${dbTag(c.database)}<span class="sub">${esc(c.description)}</span></button>`).join('');
+    return;
+  }
+  if (r.error) { el.innerHTML = `<p class="empty">${esc(r.error)}</p>`; return; }
+  const t = r.t; current = 't:' + t.s + '.' + t.n; renderResults();
+  const dup = (byName.get(t.n.toLowerCase()) || []).filter(x => x !== t);
+  const R = rels(t), pk = new Set(t.pk);
+  const fkCols = new Map(R.outgoing.map(e => [e.from_column, e]));
+  const cols = t.c.map(c => {
+    const fk = fkCols.get(c.n);
+    return `<tr><td class="n mono">${esc(c.n)}${pk.has(c.n) ? '<span class="pk">PK</span>' : ''}</td><td class="mono">${esc(c.t)}${c.nn ? '' : ' <span style="color:var(--mut)">null</span>'}</td><td>${esc(c.d || '')}${fk ? ` <span style="white-space:nowrap">→ ${tblLink(fk.to_table, fk.to_schema)}</span>` : ''}${c.vc ? `<span class="vals">Allowed: <code>${c.vc.values.map(esc).join('</code>, <code>')}</code></span>` : ''}${c.df ? `<span class="vals">Default: <code>${esc(c.df)}</code></span>` : ''}</td></tr>`;
+  }).join('');
+  const edge = (e, inc) => inc
+    ? `<div class="edge">${tblLink(e.from_table, e.from_schema)}<span class="mono">.${esc(e.from_column)}</span><span class="arrow">→</span><span class="mono">${esc(t.n)}.${esc(e.to_column)}</span>${e.cross_database ? '<span class="tag x">dblink</span>' : ''}</div>`
+    : `<div class="edge"><span class="mono">${esc(e.from_column)}</span><span class="arrow">→</span>${tblLink(e.to_table, e.to_schema)}<span class="mono">.${esc(e.to_column)}</span>${e.cross_database ? '<span class="tag x">dblink</span>' : ''}</div>`;
+  const scripts = findSql(null, t.n, 50).results;
+  el.innerHTML = `<h2 class="big">${esc(t.n)}</h2>
+    <p class="lede">${esc(t.d || 'No description in the vendor schema.')}</p>
+    <div class="facts"><span>Group <b>${esc(t.s)}</b></span><span>Database <b>${esc(t.db === 'primary' ? 'primary (BB<deployment_id>)' : t.db)}</b></span><span><b>${t.c.length}</b> columns</span><span>Primary key <b class="mono">${esc(t.pk.join(', ') || 'none listed')}</b></span></div>
+    ${t.db !== 'primary' ? `<div class="warn">This table lives in a separate database. A standard DDA connection to the primary database reaches it only through <code>dblink</code>. ${esc(D.hints[t.s] || '')}</div>` : ''}
+    ${dup.length ? `<div class="warn">The name <code>${esc(t.n)}</code> also exists in ${dup.map(x => tblLink(x.n, x.s, x.s + '.' + x.n)).join(', ')}. Make clear which one your query uses.</div>` : ''}
+    <h3>Columns</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead><tbody>${cols}</tbody></table></div>
+    <h3>Joins</h3>
+    <div class="conn">
+      <div><p class="hint" style="margin:0">This table points to (${R.outgoing.length})</p>${R.outgoing.map(e => edge(e, false)).join('') || '<p class="hint">No foreign keys defined.</p>'}</div>
+      <div><p class="hint" style="margin:0">Points to this table (${R.incoming.length})</p>${R.incoming.slice(0, 200).map(e => edge(e, true)).join('') || '<p class="hint">Nothing references it.</p>'}${R.incoming.length > 200 ? `<p class="hint">…and ${R.incoming.length - 200} more.</p>` : ''}</div>
+    </div>
+    <h3>In the SQL library</h3>
+    ${scripts.map(s => `<button class="hit" data-p="${esc(s.path)}"><b>${esc(s.path)}</b><span class="sub">${esc(s.description || '')}</span></button>`).join('') || '<p class="hint">No tested script uses this table yet.</p>'}
+    ${t.ix.length ? `<h3>Indexes</h3><div class="scroll"><table><thead><tr><th>Index</th><th>Columns</th></tr></thead><tbody>${t.ix.map(i => `<tr><td class="mono">${esc(i[0])}</td><td class="mono">${esc(i[1].join(', '))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  el.scrollIntoView({block:'start', behavior:'smooth'});
+}
+function tblLink(name, schema, label) {
+  if (!name) return '<span class="hint">unknown</span>';
+  return `<button class="link mono" data-t="${esc(name)}" data-s="${esc(schema || '')}">${esc(label || name)}</button>`;
+}
+function showScript(path) {
+  const s = D.sql.find(x => x.p.toLowerCase() === String(path).toLowerCase()); if (!s) return;
+  current = 'q:' + s.p; renderResults();
+  $('#detail').innerHTML = `<h2 class="big">${esc(s.p.split('/').pop())}</h2>
+    <p class="lede">${esc(s.d || '')}</p>
+    <div class="facts"><span>SQL library · <b>${esc(s.p)}</b></span><span>Tables: ${s.t.map(n => tblLink(n)).join(', ') || 'none detected'}</span></div>
+    <p class="hint">Adjust the commented-out example values for your institution before running.</p>
+    ${codeBox(s.x)}
+    <p class="hint"><a href="https://github.com/jkelley-blackboard/DDA/blob/main/sql_library/${encodeURI(s.p)}">View on GitHub</a></p>`;
+  $('#detail').scrollIntoView({block:'start', behavior:'smooth'});
+}
+const codes = [];
+function codeBox(text) { codes.push(text); return `<div class="codebox"><button class="btn ghost" data-copy="${codes.length - 1}">Copy</button><pre><code>${esc(text)}</code></pre></div>`; }
+
+document.addEventListener('click', e => { const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:'smooth'}); } });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-t],[data-p],[data-copy],[data-ex]'); if (!b) return;
+  if (b.dataset.copy !== undefined) {
+    try { await navigator.clipboard.writeText(codes[+b.dataset.copy]); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy'; }
+    setTimeout(() => b.textContent = 'Copy', 1600); return;
+  }
+  if (b.dataset.ex !== undefined) { $('#aq').value = b.dataset.ex; $('#aq').focus(); return; }
+  if (location.hash !== '#explore' && location.hash !== '') location.hash = '#explore';
+  if (b.dataset.p) showScript(b.dataset.p); else showTable(b.dataset.t, b.dataset.s || null);
+});
+let deb; $('#q').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(renderResults, 120); });
+
+const SNIP = {
+  uvwin: 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
+  uvmac: 'curl -LsSf https://astral.sh/uv/install.sh | sh',
+  json: JSON.stringify({mcpServers:{'dda-schema':{command:'uvx', args:['--from', 'git+https://github.com/jkelley-blackboard/DDA#subdirectory=mcp_server', 'dda-schema-mcp']}}}, null, 2),
+  cc: 'claude mcp add dda-schema -- uvx --from "git+https://github.com/jkelley-blackboard/DDA#subdirectory=mcp_server" dda-schema-mcp'
+};
+for (const el of document.querySelectorAll('[data-code]')) el.outerHTML = codeBox(SNIP[el.dataset.code]);
+
+/* ---------- views ---------- */
+function route() {
+  const v = location.hash === '#ask' ? 'ask' : location.hash === '#about' ? 'about' : 'explore';
+  for (const id of ['explore', 'ask', 'about']) { $('#' + id).classList.toggle('on', id === v); $('#nav-' + id).toggleAttribute('aria-current', id === v); if (id === v) $('#nav-' + id).setAttribute('aria-current', 'page'); }
+}
+addEventListener('hashchange', route); route();
+
+/* ---------- Ask Claude ---------- */
+const EXAMPLES = ['Which tables hold gradebook grades, and how do they join to users?', 'Count logins per day over the last 30 days', 'Find a tested query for auto-zero grades', 'List each course with its term and instructor names'];
+$('#examples').innerHTML = EXAMPLES.map(x => `<button class="chip" data-ex="${esc(x)}">${esc(x)}</button>`).join('');
+const RULES = `You are a DDA query assistant. You help Blackboard administrators and analysts write, understand and fix SQL for Blackboard Direct Data Access (DDA): read-only PostgreSQL access to a near real-time replica of a Blackboard LMS database.
+
+Never write table or column names from memory. Use the tools: find_sql_examples first (when a tested script fits, read it with get_sql_example, start from it and name it), search_tables to discover tables, get_table for columns and allowed values, get_relationships for joins. Searches match words; if one returns nothing, try a single key word. If get_table says a name is ambiguous, pick the group (usually as_core for the primary database, stats for the _stats database) and say which.
+
+Rules for every query:
+- SELECT only. Never suggest INSERT, UPDATE, DELETE or creating objects.
+- All tables are in the public schema; no prefix.
+- Timestamps are UTC. Use AT TIME ZONE for local times and say the institution's time zone must be filled in.
+- Five separate databases: primary BB<deployment_id> (courses, users, enrollments, grades), _stats (activity beyond about 180 days), _admin, _cms_doc and _cms (Content Collection). Cross-database joins need dblink.
+- activity_accumulator is huge: always filter by a date range. Primary keeps about 180 days; older is in _stats.
+- Use LEFT JOIN for optional or extended-data tables. Explicit column lists, never SELECT *.
+- Mark institution-specific values (course IDs, usernames, dates) as examples to change.
+- Consider row_status (0 = active) and available_ind where relevant, and say what you chose.
+
+Answer format: Markdown. Put SQL in a fenced sql code block with short comments. Explain the joins in a sentence or two. Say what to check before trusting results: suggest running it first with a small date range or a LIMIT and spot-checking a few rows against what Blackboard shows. DDA is normally production-only, so suggest a test site only if the user says they have DDA there. If a name the user gives doesn't exist, say so and suggest the closest real ones. Keep it concise. Never ask for credentials or student data. This is a community resource, not Blackboard Support.`;
+
+const trimTable = t => ({schema:t.s, table:t.n, database:t.db, description:t.d, primary_key:t.pk,
+  columns:t.c.map(c => ({name:c.n, type:c.t, ...(c.nn ? {not_null:true} : {}), ...(c.vc ? {allowed:c.vc.values} : {}), ...(c.d ? {description:c.d.length > 160 ? c.d.slice(0, 157) + '…' : c.d} : {})}))});
+const TOOLS = [
+  {name:'search_tables', description:'Search table names, column names and descriptions. Returns ranked matches with matched columns.', inputSchema:{type:'object', properties:{query:{type:'string'}, limit:{type:'integer'}}, required:['query']},
+    execute:i => { trace('search_tables', i.query); return searchTables(i.query, Math.min(i.limit || 20, 40)); }},
+  {name:'get_table', description:'Full detail for one table: columns, types, allowed values, primary key, database. Pass schema if the name is ambiguous.', inputSchema:{type:'object', properties:{table:{type:'string'}, schema:{type:'string'}}, required:['table']},
+    execute:i => { trace('get_table', i.table); const r = resolve(i.table, i.schema); return r.t ? trimTable(r.t) : r; }},
+  {name:'get_relationships', description:'Foreign-key joins touching a table, outgoing and incoming. Each edge gives the join: from_table.from_column = to_table.to_column (usually pk1).', inputSchema:{type:'object', properties:{table:{type:'string'}, schema:{type:'string'}}, required:['table']},
+    execute:i => { trace('get_relationships', i.table); const r = resolve(i.table, i.schema); if (!r.t) return r; const x = rels(r.t); return {schema:r.t.s, table:r.t.n, outgoing:x.outgoing, incoming:x.incoming.slice(0, 60), incoming_total:x.incoming.length}; }},
+  {name:'find_sql_examples', description:'Search the tested SQL library by words or by a table it uses. Returns summaries; read one with get_sql_example.', inputSchema:{type:'object', properties:{query:{type:'string'}, table:{type:'string'}}},
+    execute:i => { trace('find_sql_examples', i.query || i.table || ''); return findSql(i.query, i.table, 10); }},
+  {name:'get_sql_example', description:'Full SQL of one library script, by path from find_sql_examples.', inputSchema:{type:'object', properties:{path:{type:'string'}}, required:['path']},
+    execute:i => { trace('get_sql_example', i.path); const s = D.sql.find(x => x.p.toLowerCase() === String(i.path).toLowerCase()); if (!s) throw new Error('No such script; use find_sql_examples'); return {path:s.p, description:s.d, tables:s.t, sql:s.x}; }}
+];
+let traceEl = null;
+function trace(tool, arg) { if (!traceEl) return; const s = document.createElement('span'); s.textContent = `${tool} ${arg}`; traceEl.append(s); }
+
+function md(src) {
+  const parts = String(src).split(/```(\w*)\n?([\s\S]*?)(?:```|$)/g); let html = '';
+  for (let i = 0; i < parts.length; i += 3) {
+    html += prose(parts[i]);
+    if (parts[i + 2] !== undefined) html += codeBox(parts[i + 2].replace(/\n$/, ''));
+  }
+  return html;
+}
+function inline(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>'); }
+function prose(t) {
+  const out = []; let list = null;
+  for (const raw of t.split('\n')) {
+    const l = raw.trimEnd(), li = l.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/), h = l.match(/^#{1,4}\s+(.*)/);
+    if (li) { if (!list) { list = []; } list.push(`<li>${inline(li[1])}</li>`); continue; }
+    if (list) { out.push(`<ul>${list.join('')}</ul>`); list = null; }
+    if (h) out.push(`<h4>${inline(h[1])}</h4>`); else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+  }
+  if (list) out.push(`<ul>${list.join('')}</ul>`);
+  return out.join('');
+}
+
+let sample = null, history = [], ctrl = null;
+(window.claude?.use ? window.claude.use('sample') : Promise.resolve(null)).then(s => { sample = s; if (!s) { $('#askOff').hidden = false; $('#go').disabled = true; } });
+async function ask() {
+  const q = $('#aq').value.trim(); if (!q || !sample || !D) return;
+  const turn = document.createElement('div'); turn.className = 'turn';
+  turn.innerHTML = `<div class="qtext"></div><div class="trace"></div><div class="ans"><p class="hint">Thinking…</p></div>`;
+  turn.querySelector('.qtext').textContent = q;
+  $('#turns').prepend(turn); traceEl = turn.querySelector('.trace');
+  const ans = turn.querySelector('.ans');
+  const msgs = history.length ? [...history, {role:'user', content:q}] : [{role:'user', content:`${RULES}\n\nSchema release ${D.version}.\n\nQuestion: ${q}`}];
+  ctrl = new AbortController(); $('#go').disabled = true; $('#stop').hidden = false; $('#aq').value = '';
+  try {
+    const r = await sample(msgs, {tools:TOOLS, signal:ctrl.signal, cache:false, modelTier:'default',
+      onText:({text}) => { ans.innerHTML = md(text); }});
+    ans.innerHTML = md(r.text) + (r.truncated ? '<p class="hint">The answer was cut short. Ask Claude to continue.</p>' : '');
+    history = [...msgs, {role:'assistant', content:r.text}];
+    $('#clear').hidden = false;
+  } catch (err) {
+    const m = err?.code === 'not_granted' ? 'Asking Claude was not allowed in this view.' : err?.code === 'rate_limited' ? 'Too many requests just now. Wait a minute and try again.' : err?.name === 'AbortError' ? 'Stopped.' : 'Something went wrong: ' + (err?.message || err);
+    if (err?.text) ans.innerHTML = md(err.text);
+    const p = document.createElement('p'); p.className = 'hint'; p.textContent = m; ans.append(p);
+  } finally { $('#go').disabled = !sample; $('#stop').hidden = true; traceEl = null; }
+}
+$('#go').addEventListener('click', ask);
+$('#aq').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) ask(); });
+$('#stop').addEventListener('click', () => ctrl?.abort());
+$('#clear').addEventListener('click', () => { history = []; $('#turns').innerHTML = ''; $('#clear').hidden = true; $('#aq').focus(); });
+
+/* ---------- load data ---------- */
+(async () => {
+  try {
+    const res = await fetch('dda-data.json'); const reader = res.body.getReader(); const chunks = []; let got = 0;
+    for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; $('#meta').textContent = `Loading schema… ${(got / 1048576).toFixed(1)} MB`; }
+    D = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+    for (const t of D.tables) { const k = t.n.toLowerCase(); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(t); }
+    $('#aboutVer').textContent = D.version; $('#meta').textContent = `Schema release ${D.version} · ${D.tables.length} tables · ${D.sql.length} tested scripts`;
+    $('#anchors').innerHTML = D.anchors.map(a => { const t = (byName.get(a) || []).find(x => x.db === 'primary') || (byName.get(a) || [])[0]; return t ? `<button class="chip mono" data-t="${esc(t.n)}" data-s="${esc(t.s)}">${esc(t.n)}</button>` : ''; }).join('');
+    if ($('#q').value) renderResults();
+  } catch (err) { $('#meta').textContent = 'Could not load the schema data. Reload the page to try again.'; }
+})();
+}
+</script>
+</body>
+</html>

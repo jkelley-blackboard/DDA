@@ -94,7 +94,9 @@ def get_relationships(
 ) -> dict[str, Any]:
     """Get the foreign-key relationships touching a table: which tables/columns it
     references (outgoing) and which tables/columns reference it (incoming). Same
-    ambiguous-name handling as get_table. Each edge names the schema-folder group on
+    ambiguous-name handling as get_table. Each edge gives the join columns:
+    `from_table.from_column = to_table.to_column`. `to_column` is usually pk1, but a few
+    keys reference another column (rubric_link.version joins rubric.version). Each edge names the schema-folder group on
     both ends (`from_schema`, `to_schema`), and edges are matched to the exact copy of
     a table you asked for: as_core.course_main has the primary database's references,
     stats.course_main (in the separate stats database) has none, since the vendor docs

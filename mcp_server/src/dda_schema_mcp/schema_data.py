@@ -69,6 +69,21 @@ def _target_schema(from_schema: str, to_table: str | None) -> tuple[str | None, 
     return None, pool
 
 
+def _to_column(fk: dict, from_column: str, target: dict | None) -> str:
+    """The referenced column a foreign-key column joins to. Most keys reference pk1.
+    A single-column key names its referenced column (or leaves it out for pk1). The
+    vendor schema names at most one referenced column for a multi-column key, so each
+    of its columns joins to the same-named column of the referenced table when there
+    is one (rubric_link.version to rubric.version), otherwise to pk1."""
+    if len(fk["columns"]) == 1:
+        return fk.get("referenced_column") or "pk1"
+    if from_column == fk.get("referenced_column"):
+        return from_column
+    if target and any(c["name"] == from_column for c in target["columns"]):
+        return from_column
+    return "pk1"
+
+
 # schema.json's top-level "relationships" list carries table names only, so for a
 # name that exists in two groups (users in as_core and in stats) it can't say which
 # copy an edge belongs to. Build the edges from each table's own foreign keys, which
@@ -77,6 +92,11 @@ _edges: list[dict] = []
 for _t in _tables:
     for _fk in _t["foreign_keys"]:
         _to_schema, _to_candidates = _target_schema(_t["schema"], _fk["referenced_table"])
+        _target = next(
+            (x for x in _by_name.get((_fk["referenced_table"] or "").lower(), [])
+             if x["schema"] == (_to_schema or (_to_candidates or [None])[0])),
+            None,
+        )
         for _col in _fk["columns"]:
             _edge = {
                 "from_schema": _t["schema"],
@@ -84,6 +104,7 @@ for _t in _tables:
                 "from_column": _col,
                 "to_schema": _to_schema,
                 "to_table": _fk["referenced_table"],
+                "to_column": _to_column(_fk, _col, _target),
             }
             if _to_candidates:
                 _edge["to_schema_candidates"] = _to_candidates

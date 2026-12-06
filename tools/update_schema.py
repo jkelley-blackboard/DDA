@@ -15,6 +15,7 @@ Steps, when a newer target exists:
   4. Diff against the current version and add an entry to docs/schema-changes.md.
   5. Repoint version references in the repo's Markdown files.
   6. Delete the old docs/schema-<old>/ folder.
+  7. Rebuild explorer/dda-data.json, the DDA Schema Explorer page's data.
 
 Changes are left uncommitted for review. If origin already has the
 schema-update/<v> branch the daily workflow pushes, the script stops: that
@@ -43,6 +44,7 @@ import zipfile
 from pathlib import Path
 
 import build_combined_html
+import build_explorer_data
 import build_schema_json
 import diff_schema
 from build_schema_json import REPO_ROOT, find_schema_dir, version_key
@@ -239,6 +241,9 @@ def main() -> None:
 
     changed = update_references(current, target)
     shutil.rmtree(old_dir)
+    # After the old folder is gone, so the explorer is built from the new schema.
+    explorer = build_explorer_data.write()
+    print(f"Rebuilt {explorer.relative_to(REPO_ROOT)}. Republish the explorer artifact once this is merged.")
 
     print(f"Updated {current} → {target}. Repointed: {', '.join(changed) or 'none'}")
     if args.pr_body:

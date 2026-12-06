@@ -55,7 +55,7 @@ An editable install reads `docs/` and `sql_library/` from the repo directly, so 
 | `search_tables(query, limit=30)` | Search across table/column names and descriptions. Spaces, `-` and `_` are interchangeable; names match the query as a phrase, descriptions match when every word appears in any order. Each result lists the columns that matched. |
 | `find_sql_examples(query=None, table=None, limit=10)` | Search the scripts in [`sql_library/`](../sql_library/README.md) by the tables they use, their name and description, or their SQL text, with the same separator-insensitive matching (`auto zero` finds `auto_zero_analysis.sql`). Returns summaries. |
 | `get_sql_example(path)` | The full SQL of one script, by the path `find_sql_examples` returned. Only scripts in `sql_library/` can be read. |
-| `get_relationships(table, schema=None, direction="both")` | FK edges touching a table, incoming and/or outgoing. `direction` must be `outgoing`, `incoming` or `both`. Each edge names the group on both ends and is flagged `cross_database` when it crosses into a separate DDA database. |
+| `get_relationships(table, schema=None, direction="both")` | FK edges touching a table, incoming and/or outgoing. `direction` must be `outgoing`, `incoming` or `both`. Each edge gives the join columns (`from_column` and `to_column`, usually `pk1`), names the group on both ends and is flagged `cross_database` when it crosses into a separate DDA database. |
 
 Every tool is marked read-only (`readOnlyHint`), idempotent and closed-world (`openWorldHint: false`), since all of them only read files committed to this repo.
 
