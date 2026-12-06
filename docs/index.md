@@ -35,7 +35,7 @@ You can browse and download the database documentation packages here:
 
 - [Schema Packages (bbprepo)](https://bbprepo.blackboard.com/#browse/browse:releases:bbdn%2fschema)
 
-bbprepo has a package for every build, including builds that are never released. For what changed between releases, see [Schema Changes](schema-changes.md).
+bbprepo has packages for most builds, including some that are never released. A release can be missing a package, so if your release isn't listed, use the closest earlier version. For what changed between releases, see [Schema Changes](schema-changes.md).
 
 ## Expanded Schema Explorer
 
