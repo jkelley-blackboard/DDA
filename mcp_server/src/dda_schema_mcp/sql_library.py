@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 from .schema_data import BUNDLED, REPO_ROOT, _by_name
+from .text_match import matches, matches_name, query_words
 
 # Same lookup order as schema.json: environment variable, then the repo, then
 # the copy bundled at build time (see schema_data.py).
@@ -69,20 +70,23 @@ def _summary(script: dict) -> dict:
 
 
 def find_sql_examples(query: str | None = None, table: str | None = None, limit: int = 10) -> dict:
-    q = (query or "").lower().strip()
+    words = query_words(query)
+    # A query that names a table ("gradebook main" or "gradebook_main") matches
+    # scripts that use it.
+    q_table = "_".join(words)
     t = (table or "").lower().strip()
 
     results = []
     for script in _scripts:
         if t and t not in script["tables"]:
             continue
-        if not q:
+        if not words:
             matched_in = "table"
-        elif q in script["tables"]:
+        elif q_table in script["tables"]:
             matched_in = "table"
-        elif q in script["path"].lower() or q in (script["description"] or "").lower():
+        elif matches_name(words, script["path"]) or matches(words, script["description"]):
             matched_in = "name_or_description"
-        elif q in script["text"].lower():
+        elif matches(words, script["text"]):
             matched_in = "body"
         else:
             continue

@@ -73,8 +73,13 @@ def get_table(table: str, schema: str | None = None) -> dict[str, Any]:
 
 @mcp.tool(annotations=READ_ONLY)
 def search_tables(query: str, limit: int = 30) -> dict[str, Any]:
-    """Case-insensitive substring search across table names, column names, and their
-    descriptions. Results are ranked table-name match first, then column-name match,
+    """Case-insensitive search across table names, column names, and their
+    descriptions. Spaces, hyphens and underscores are interchangeable ("course
+    contents" finds course_contents). A name matches when the query appears in it as
+    a phrase; a description matches when every query word appears, in any order.
+    Within each kind of match, exact names come first, then names starting with the
+    query ("users" lists the users table before course_users).
+    Results are ranked table-name match first, then column-name match,
     then description-text match, and each result lists the matching column names in
     `matched_columns` when any columns matched. Useful for discovering relevant tables
     when you don't already know the exact name."""
@@ -104,9 +109,11 @@ def get_relationships(
 @mcp.tool(annotations=READ_ONLY)
 def find_sql_examples(query: str | None = None, table: str | None = None, limit: int = 10) -> dict[str, Any]:
     """Search the repo's library of tested DDA reporting scripts (sql_library/), so you
-    can start from a working query instead of writing one from scratch. `query` is a
-    case-insensitive substring matched against the tables each script uses, its file
-    name and one-line description, then its full SQL text (ranked in that order).
+    can start from a working query instead of writing one from scratch. `query` is
+    matched case-insensitively, with spaces, hyphens and underscores interchangeable
+    ("auto zero" finds auto_zero_analysis.sql), against the tables each script uses,
+    its file name and one-line description, then its full SQL text (ranked in that
+    order; description and SQL text match when every query word appears).
     `table` limits results to scripts that query that table. Give either, both, or
     neither (neither lists every script). Returns summaries only: path, description
     and tables used. Call get_sql_example with a path for the SQL itself."""

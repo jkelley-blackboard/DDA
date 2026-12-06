@@ -99,7 +99,9 @@ def test_get_relationships_edges_name_both_schemas(schema_data):
 
 
 def test_search_tables_lists_matched_columns(schema_data):
-    result = schema_data.search_tables("crsmain_pk1")
+    # limit=1000: exact column matches now rank first, so course_hierarchy (a
+    # partial match) falls past the default 30.
+    result = schema_data.search_tables("crsmain_pk1", limit=1000)
     column_hits = [r for r in result["results"] if r["matched_in"] == "column_name"]
     assert column_hits
     # Substring match, so course_hierarchy reports container_crsmain_pk1 and
@@ -108,3 +110,35 @@ def test_search_tables_lists_matched_columns(schema_data):
     assert all(all("crsmain_pk1" in c.lower() for c in r["matched_columns"]) for r in column_hits)
     hierarchy = next(r for r in column_hits if r["table"] == "course_hierarchy")
     assert "container_crsmain_pk1" in hierarchy["matched_columns"]
+
+
+def test_search_tables_ignores_separators(schema_data):
+    # Spaces, hyphens and underscores are interchangeable in names.
+    for query in ("course contents", "course-contents", "COURSE_CONTENTS"):
+        result = schema_data.search_tables(query)
+        assert result["results"][0]["table"] == "course_contents", query
+
+
+def test_search_tables_puts_exact_name_first(schema_data):
+    # users exists in as_core and stats; both copies come before course_users.
+    names = [r["table"] for r in schema_data.search_tables("users")["results"]]
+    assert names[:2] == ["users", "users"]
+
+
+def test_search_tables_prefers_names_starting_with_the_query(schema_data):
+    results = schema_data.search_tables("gradebook")["results"]
+    assert results[0]["table"].startswith("gradebook")
+
+
+def test_search_tables_exact_column_name_first(schema_data):
+    results = schema_data.search_tables("crsmain_pk1", limit=1000)["results"]
+    column_hits = [r for r in results if r["matched_in"] == "column_name"]
+    # Tables with a bare crsmain_pk1 column come before course_hierarchy's
+    # container_crsmain_pk1.
+    assert "crsmain_pk1" in column_hits[0]["matched_columns"]
+    positions = {r["table"]: i for i, r in enumerate(results)}
+    assert positions["announcements"] < positions.get("course_hierarchy", len(results))
+
+
+def test_search_tables_blank_query(schema_data):
+    assert schema_data.search_tables("   ")["match_count"] == 0

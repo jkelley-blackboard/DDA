@@ -49,3 +49,15 @@ def test_get_sql_example_cannot_leave_the_library():
     result = sql_library.get_sql_example("../mcp_server/pyproject.toml")
     assert "error" in result
     assert "sql" not in result
+
+
+def test_find_sql_examples_ignores_separators():
+    # "auto zero", "auto-zero" and "auto_zero" should all find the same script.
+    for query in ("auto zero", "auto-zero", "auto_zero", "Auto Zero"):
+        paths = {r["path"] for r in sql_library.find_sql_examples(query=query)["results"]}
+        assert "auto_zero_analysis.sql" in paths, query
+
+
+def test_find_sql_examples_table_query_with_spaces():
+    result = sql_library.find_sql_examples(query="gradebook main", limit=1000)
+    assert any(r["matched_in"] == "table" for r in result["results"])

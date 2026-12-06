@@ -52,8 +52,8 @@ An editable install reads `docs/` and `sql_library/` from the repo directly, so 
 | `list_schemas()` | Vendor schema-folder groups, per-group table counts, and which physical DDA database each group's tables actually live in. Call this first. |
 | `list_tables(schema=None, common_only=False, limit=100, offset=0)` | Lightweight table summaries, optionally filtered/paginated. |
 | `get_table(table, schema=None)` | Full detail for one table: columns, types, constraints, enum values, PK/FK, indexes. |
-| `search_tables(query, limit=30)` | Substring search across table/column names and descriptions. Each result lists the columns that matched. |
-| `find_sql_examples(query=None, table=None, limit=10)` | Search the scripts in [`sql_library/`](../sql_library/README.md) by the tables they use, their name and description, or their SQL text. Returns summaries. |
+| `search_tables(query, limit=30)` | Search across table/column names and descriptions. Spaces, `-` and `_` are interchangeable; names match the query as a phrase, descriptions match when every word appears in any order. Each result lists the columns that matched. |
+| `find_sql_examples(query=None, table=None, limit=10)` | Search the scripts in [`sql_library/`](../sql_library/README.md) by the tables they use, their name and description, or their SQL text, with the same separator-insensitive matching (`auto zero` finds `auto_zero_analysis.sql`). Returns summaries. |
 | `get_sql_example(path)` | The full SQL of one script, by the path `find_sql_examples` returned. Only scripts in `sql_library/` can be read. |
 | `get_relationships(table, schema=None, direction="both")` | FK edges touching a table, incoming and/or outgoing. `direction` must be `outgoing`, `incoming` or `both`. Each edge names the group on both ends and is flagged `cross_database` when it crosses into a separate DDA database. |
 

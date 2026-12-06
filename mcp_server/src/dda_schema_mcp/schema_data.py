@@ -2,6 +2,8 @@ import json
 import os
 from pathlib import Path
 
+from .text_match import matches, matches_name, name_closeness, query_words
+
 # Where the data comes from, in order:
 #   1. DDA_SCHEMA_JSON_PATH / DDA_SQL_LIBRARY_PATH, if set.
 #   2. The repo this package sits in (a clone, or pip install -e), so edits to
@@ -180,22 +182,20 @@ _MATCH_RANK = {"table_name": 0, "column_name": 1, "description": 2, "column_desc
 
 
 def search_tables(query: str, limit: int = 30) -> dict:
-    q = query.lower().strip()
-    if not q:
+    words = query_words(query)
+    if not words:
         return {"query": query, "match_count": 0, "results": []}
 
     results = []
     for t in _tables:
-        table_name = t["table"].lower()
-        description = (t.get("description") or "").lower()
-        name_hits = [c["name"] for c in t["columns"] if q in c["name"].lower()]
-        description_hits = [c["name"] for c in t["columns"] if q in (c.get("description") or "").lower()]
+        name_hits = [c["name"] for c in t["columns"] if matches_name(words, c["name"])]
+        description_hits = [c["name"] for c in t["columns"] if matches(words, c.get("description"))]
 
-        if q in table_name:
+        if matches_name(words, t["table"]):
             matched_in = "table_name"
         elif name_hits:
             matched_in = "column_name"
-        elif q in description:
+        elif matches(words, t.get("description")):
             matched_in = "description"
         elif description_hits:
             matched_in = "column_description"
@@ -213,10 +213,21 @@ def search_tables(query: str, limit: int = 30) -> dict:
         matched_columns = name_hits or description_hits
         if matched_columns:
             result["matched_columns"] = matched_columns
-        results.append(result)
 
-    results.sort(key=lambda r: _MATCH_RANK[r["matched_in"]])
-    return {"query": query, "match_count": len(results), "results": results[:limit]}
+        # Within a rank, best name match first: exact, then starts with the query,
+        # then contains it, shorter names first. So "users" puts the users table
+        # ahead of course_users. Description matches keep their schema order.
+        if matched_in == "table_name":
+            closeness, length = name_closeness(words, t["table"]), len(t["table"])
+        elif matched_in == "column_name":
+            closeness, length = min(name_closeness(words, c) for c in name_hits), len(t["table"])
+        else:
+            closeness, length = 0, 0
+        results.append((_MATCH_RANK[matched_in], closeness, length, result))
+
+    results.sort(key=lambda r: r[:3])
+    ranked = [r[3] for r in results]
+    return {"query": query, "match_count": len(ranked), "results": ranked[:limit]}
 
 
 DIRECTIONS = ("outgoing", "incoming", "both")
