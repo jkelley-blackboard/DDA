@@ -57,7 +57,7 @@ bbprepo has packages for most builds, including some that are never released. A 
 
 ## Expanded Schema Explorer
 
-You can explore the expanded v4001.4 schema package here: [Browse Schema v4001.4](https://jkelley-blackboard.github.io/DDA/schema-4001.4.0/schema/index.html)
+You can explore the expanded v4001.7 schema package here: [Browse Schema v4001.7](https://jkelley-blackboard.github.io/DDA/schema-4001.7.0/schema/index.html)
 
 ## Security Considerations
 

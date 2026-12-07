@@ -1,0 +1,246 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <title>Blackboard database schema documentation</title>
+  <link rel="stylesheet" type="text/css" href="../../styles.css" />
+
+  <link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/themes/smoothness/jquery-ui.css">
+  <script src="http://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+  <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
+  <script type="text/javascript" src="../../typealong.js"></script>
+
+  <script type="text/javascript">
+var currentElement = null;
+
+function setClass(element, value)
+{
+  if ( element )
+  {
+    element.className = value;
+  }
+}
+
+function selectElement(element)
+{
+  setClass(currentElement, "");
+  currentElement = element;
+  setClass(currentElement, "current");
+}
+
+function selectSchema(element, overview)
+{
+  selectElement(element);
+  top.contentFrame.location = overview;
+}
+  </script>
+</head>
+  <body>
+
+
+<form name="search_form" id="searchForm">
+  <input type="hidden" id="topLevel" value="../.."/>
+  <input type="text" id="searchBox" name="page" title="Search"/>
+  <img src="../../images/spinner.gif" alt="Loading..." class="spinner" style="display: none"/>
+</form>
+
+<script type="text/javascript">
+  // Hide search form if there is no internet connection/access to jquery libraries
+  if (typeof window.$ !== 'function')
+  {
+    window.noInternet = true;
+    document.getElementById('searchForm').style.display = 'none';
+  }
+</script>
+
+<div class="navigation">
+  <a href="../../index.html" target="_parent">Home</a>
+  &gt;
+  <a href="../../overview-schema-foundations_daffy_b2.html">foundations_daffy_b2</a>
+</div>
+
+<h1>fnds_daffy_migration
+  <p>One row per service migrating to Foundations through Daffy. Daffy's tracer writes only the tracer columns.</p>
+</h1>
+
+
+<h3><span>Primary key constraint</span></h3>
+<div>
+    <p class="primaryName">fnds_daffy_migration_pk</p>
+  <ul>
+<li> <a href="#column-pk1">pk1</a>
+</li>
+  </ul>
+</div>
+
+
+
+  <h3><span>Indexes</span></h3>
+  <div>
+    <ol>
+<li> fnds_daffy_migration_ak1
+  <ul>
+<li> <a href="#column-service_id">service_id</a>
+</li>
+  </ul>
+</li>
+    </ol>
+  </div>
+
+
+<table title="Columns">
+<thead>
+<tr>
+  <th>Column name</th>
+  <th>Data type</th>
+  <th>Default value</th>
+  <th>Value constraint</th>
+  <th>Default constraint</th>
+  <th>Identity?</th>
+  <th>Nullable?</th>
+  <th>Description</th>
+</tr>
+</thead>
+  <tbody>
+<tr>
+  <td><a name="column-pk1">pk1</a></td>
+  <td>id</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>true</td>
+  <td>false</td>
+  <td>
+  <p>A surrogate primary key for the row.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-service_id">service_id</a></td>
+  <td>varchar(64)</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>false</td>
+  <td>
+  <p>The serviceId Daffy migrates.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-state">state</a></td>
+  <td>varchar(16)</td>
+    <td></td>
+    <td class="valueConstraint">fnds_daffy_migration_state_ck
+      <ul>
+          <li> <span>READY</span>
+  <p>Learn is ready to migrate</p>
+          </li>
+          <li> <span>FREEZING</span>
+  <p>Learn has acknowledged Daffy's freeze</p>
+          </li>
+          <li> <span>COMPLETE</span>
+  <p>Daffy has completed the migration</p>
+          </li>
+          <li> <span>CLEANED</span>
+  <p>Learn has deleted the migrated data</p>
+          </li>
+      </ul>
+    </td>
+    <td></td>
+  <td>false</td>
+  <td>false</td>
+  <td>
+  <p>The service's migration state.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-tracer_token">tracer_token</a></td>
+  <td>varchar(36)</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>true</td>
+  <td>
+  <p>Written by Daffy's tracer: the token of its latest probe.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-tracer_attempt">tracer_attempt</a></td>
+  <td>bigint</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>true</td>
+  <td>
+  <p>Written by Daffy's tracer: the attempt of its latest probe.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-freeze_attempt">freeze_attempt</a></td>
+  <td>bigint</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>true</td>
+  <td>
+  <p>The freeze attempt Learn last acknowledged.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-cleanup_position">cleanup_position</a></td>
+  <td>bigint</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>true</td>
+  <td>
+  <p>Where the cleanup listener last saved its progress, so a later run resumes after it.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-full_identity_tables">full_identity_tables</a></td>
+  <td>varchar(1000)</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>true</td>
+  <td>
+  <p>Comma-separated tables Learn set to REPLICA IDENTITY FULL; cleanup restores them to DEFAULT.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-dtcreated">dtcreated</a></td>
+  <td>datetime</td>
+    <td>NOW</td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>false</td>
+  <td>
+  <p>Date and time the row was created.</p>
+  </td>
+</tr>
+<tr>
+  <td><a name="column-dtmodified">dtmodified</a></td>
+  <td>datetime</td>
+    <td>NOW</td>
+    <td></td>
+    <td></td>
+  <td>false</td>
+  <td>false</td>
+  <td>
+  <p>Date and time Learn last changed the row.</p>
+  </td>
+</tr>
+  </tbody>
+</table>
+
+  <div class="copyright">
+    Version 4001.7.0, copyright &copy; 2010-2012 Blackboard Inc. All Rights Reserved
+  </div>
+</body>
+</html>

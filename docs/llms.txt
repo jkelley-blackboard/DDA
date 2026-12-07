@@ -14,8 +14,8 @@ The schema JSON below is the most useful single file: every table, column, type,
 
 ## Schema reference
 
-- [Schema JSON (v4001.4)](https://jkelley-blackboard.github.io/DDA/schema-4001.4.0/schema/schema.json): machine-readable schema for every table, generated from Blackboard's published schema package
-- [Schema explorer (v4001.4)](https://jkelley-blackboard.github.io/DDA/schema-4001.4.0/schema/index.html): browsable HTML version of the same package
+- [Schema JSON (v4001.7)](https://jkelley-blackboard.github.io/DDA/schema-4001.7.0/schema/schema.json): machine-readable schema for every table, generated from Blackboard's published schema package
+- [Schema explorer (v4001.7)](https://jkelley-blackboard.github.io/DDA/schema-4001.7.0/schema/index.html): browsable HTML version of the same package
 - [Schema changes](https://jkelley-blackboard.github.io/DDA/schema-changes.html): what changed in the schema between releases
 - [Key tables guide](https://jkelley-blackboard.github.io/DDA/key-tables.html): the most important tables for common reporting areas, with gotchas and common joins
 - [DDA databases](https://jkelley-blackboard.github.io/DDA/dda-databases.html): diagram of the five databases and what each holds
