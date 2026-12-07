@@ -53,11 +53,15 @@ You can browse and download the database documentation packages here:
 
 - [Schema Packages (bbprepo)](https://bbprepo.blackboard.com/#browse/browse:releases:bbdn%2fschema)
 
-bbprepo has packages for most builds, including some that are never released. A release can be missing a package, so if your release isn't listed, use the closest earlier version. For what changed between releases, see [Schema Changes](schema-changes.md).
+bbprepo has packages for most builds, including some that are never released. A release can be missing a package, so if your release isn't listed, use the closest earlier version. The Schema Changes page lists what changed between releases.
+
+[Schema Changes](schema-changes.md){: .btn}
 
 ## Expanded Schema Explorer
 
-You can explore the expanded v4001.7 schema package here: [Browse Schema v4001.7](https://jkelley-blackboard.github.io/DDA/schema-4001.7.0/schema/index.html)
+You can explore the expanded v4001.7 schema package in your browser.
+
+[Browse Schema v4001.7](https://jkelley-blackboard.github.io/DDA/schema-4001.7.0/schema/index.html){: .btn}
 
 ## Security Considerations
 
@@ -88,7 +92,9 @@ Blackboard's DDA databases are physically separated, so direct joins between the
 
 Note that in most Blackboard LMS environments, connections are only permitted **from the main database to others**, not the reverse. This is a standard production security configuration.
 
-For detailed examples, see the [Cross-Database Joins](dblink.md) page.
+For detailed examples, see the Cross-Database Joins page.
+
+[Cross-Database Joins](dblink.md){: .btn}
 
 ---
 

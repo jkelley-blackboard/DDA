@@ -197,6 +197,33 @@ ul.nav-list li a:hover {
   color: var(--bb-light);
 }
 
+/* ── Button links ────────────────────────────────────────────── */
+/* A single call-to-action link to another page of the site, tagged
+   {: .btn} in Markdown: [Schema Changes](schema-changes.md){: .btn}.
+   Filled, so it stands out from the outlined navigation buttons. */
+a.btn,
+a.btn:visited {
+  display: inline-block;
+  padding: 8px 18px;
+  background: var(--bb-green);
+  color: var(--bb-light);
+  border: 1.5px solid var(--bb-green);
+  border-radius: var(--bb-radius);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+a.btn:hover,
+a.btn:focus-visible {
+  background: var(--bb-green-dark);
+  border-color: var(--bb-green-dark);
+  color: var(--bb-light);
+  text-decoration: none;
+}
+
 /* ── Code ────────────────────────────────────────────────────── */
 code {
   font-size: 0.87em;
