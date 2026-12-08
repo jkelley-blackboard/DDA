@@ -17,6 +17,36 @@ This page records how the DDA schema changes from one release to the next, based
 
 <!-- New entries are added below this line by tools/update_schema.py -->
 
+## 4001.9.0 (from 4001.7.0)
+
+Updated 2026-12-08. Compares the 4001.7.0 and 4001.9.0 Test/Stage releases. Intermediate builds (4001.8.0) were not released to Test/Stage on their own, so their changes are included here.
+
+763 → 753 tables: 0 added, 10 removed, 0 moved, 3 changed.
+
+### Tables removed
+
+| Table | Schema group |
+|---|---|
+| `pflio` | portfolio |
+| `pflio_acc_course` | portfolio |
+| `pflio_acc_portal_role` | portfolio |
+| `pflio_acc_user` | portfolio |
+| `pflio_comment` | portfolio |
+| `pflio_folder_association` | portfolio |
+| `pflio_item` | portfolio |
+| `pflio_page_tmplt` | portfolio |
+| `pflio_pass` | portfolio |
+| `pflio` | portfolio_b2 |
+
+### Tables changed
+
+| Table | Change |
+|---|---|
+| `users` (as_core) | Removed index `users_ak3` |
+| `mdata_cnt_area_ass` (cms) | Removed foreign key `pf_it_fk1`<br>Removed index `mdata_cnt_area_ass_if3` |
+| `groups` (group) | `group_desc`: now NOT NULL |
+
+
 ## 4001.7.0 (from 4001.4.0)
 
 Updated 2026-12-07. Compares the 4001.4.0 and 4001.7.0 Test/Stage releases. Intermediate builds (4001.5.0, 4001.6.0) were not released to Test/Stage on their own, so their changes are included here.
