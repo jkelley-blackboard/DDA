@@ -25,7 +25,7 @@ If you have confirmed your IP is whitelisted and your credentials are correct bu
 
 Work through this checklist before contacting support:
 
-- **Is your IP whitelisted?** Visit [checkip.amazonaws.com](http://checkip.amazonaws.com/) from the machine you are connecting from and confirm the IP matches what was submitted to Blackboard. Disable any VPN first.
+- **Is your IP whitelisted?** Visit [checkip.amazonaws.com](http://checkip.amazonaws.com/) from the machine you are connecting from and confirm the IP matches what was submitted to Blackboard. Disable any VPN first. If your network uses a web proxy, check the address seen on port 5432 too (see [Connection Timeout](#connection-timeout)).
 - **Is SSL enabled?** DDA requires SSL. Connections without it will be rejected silently or with a generic error.
 - **Is port 5432 open?** Your institution's firewall may block outbound connections on port 5432. Ask your network team to confirm the port is open to the DDA hostname.
 - **Is the hostname correct?** Copy it directly from the credentials Blackboard provided — do not retype it.
@@ -69,6 +69,10 @@ A silent timeout (connection hangs then drops) is almost always a network issue 
 - Confirm port 5432 is open to the DDA hostname on your outbound firewall
 - If connecting through a proxy, confirm the proxy supports persistent TCP connections on non-standard ports
 - **Confirm the source IP is whitelisted for this site.** Each site with DDA has its own allowlist (see [IP Whitelisting](getting-connected.md#ip-whitelisting)). DDA is normally on the production site only; if your institution also has it on a test site, an address approved for production is not automatically approved there
+- **Confirm the allowlist has the address DDA sees, not the one a web lookup shows.** Behind a web proxy the two can differ. To tell an allowlist problem from a blocked port, run these checks in order:
+  1. Run `curl http://portquiz.net:5432/`. If it connects, outbound port 5432 is open on your side. If it times out too, the port is blocked on your network: ask your network team.
+  2. Read the `Your IP:` line it returns. That's the address DDA sees.
+  3. Compare that address with the site's allowlist. If it's missing, ask for it to be added. When portquiz connects on 5432 but DDA times out, the allowlist is the likely cause.
 - **Confirm the hostname is still current.** If a connection that used to work starts timing out, the site may have moved to new infrastructure with a new DDA hostname. The old name can still resolve but no longer reaches your database. Ask Blackboard support for the current DDA hostname
 - **Works in pgAdmin but times out in a cloud tool** — the cloud tool is connecting from its own addresses instead of through your gateway (see [Cloud Services](getting-connected.md#cloud-services))
 - Firewall and proxy issues on your side are network infrastructure territory — Blackboard support cannot diagnose those on your behalf, but they can confirm the hostname and the allowlist

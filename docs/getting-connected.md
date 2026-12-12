@@ -30,6 +30,14 @@ DDA is normally provided for your production site only. A test or stage site has
 
 To find your machine's IP, visit [checkip.amazonaws.com](http://checkip.amazonaws.com/). If you use a VPN such as Zscaler, disable it first or you may get the VPN's egress address instead of your machine's actual IP.
 
+On some networks, web traffic and database traffic leave through different addresses: a proxy or secure web gateway handles web traffic, while port 5432 goes out another way. A web lookup such as checkip then reports an address that DDA never sees, and adding it to the allowlist doesn't help. To find the address DDA sees, ask a service that listens on port 5432 to report it:
+
+```
+curl http://portquiz.net:5432/
+```
+
+The page it returns includes `Your IP:` followed by your egress address on port 5432. You can also open `http://portquiz.net:5432/` in a browser, though a browser may still send it through the web proxy. If the two lookups disagree, submit the port 5432 address. On a shared proxy this address can change, so check it again if a connection that worked starts timing out.
+
 **This is the most important constraint to understand before choosing how to connect.** Tools that run on your machine or a server at a known fixed IP — pgAdmin, DBeaver, Python scripts — work straightforwardly. Cloud-hosted services like Power BI Service, scheduled cloud pipelines, or any SaaS tool use dynamic or shared IP ranges that cannot be whitelisted directly. Those scenarios require a different approach, covered in the [Cloud Services](#cloud-services) section below.
 
 ---
