@@ -35,6 +35,8 @@ Each description is the first line of the script's header. *Last changed* is the
 | [`users_by_institution_role.sql`](users_by_institution_role.sql) | look up users by institution role (primary and secondary) | 2026-07-10 |
 | [`content_collection/_BASE_course_purge_storage_impact.sql`](content_collection/_BASE_course_purge_storage_impact.sql) | BASE QUERY: storage impact of purging one or more courses (Content Collection) | 2026-07-16 |
 | [`content_collection/_BASE_orphaned_unlinked_content_collection.sql`](content_collection/_BASE_orphaned_unlinked_content_collection.sql) | BASE QUERY: Content Collection orphaned & unlinked file inventory | 2026-07-16 |
+| [`content_collection/cc_storage_by_area.sql`](content_collection/cc_storage_by_area.sql) | Content Collection storage by top-level area: logical, stored and area-only sizes | 2026-12-12 |
+| [`content_collection/cc_storage_by_course.sql`](content_collection/cc_storage_by_course.sql) | Content Collection storage by course: stored size and what purging each course alone would free | 2026-12-12 |
 <!-- sql-index:end -->
 
 To refresh this index after adding or changing a script, run `python tools/build_sql_index.py` from the repo root. Do not edit the table by hand. Every script's first non-blank line must be a `--` comment describing it.
